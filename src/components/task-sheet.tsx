@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { Paperclip, X } from "lucide-react";
+import { MessageSquare, Paperclip, X } from "lucide-react";
+import { ActivityPanel } from "./activity";
 import { useStore } from "./data-provider";
 import { Dialog, SheetContent } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -18,6 +19,9 @@ export function TaskSheet() {
   const n = t && t.status !== "done" ? dayDiff(t.deadline) : null;
   const late = n !== null && n < 0;
   const attCount = t ? attachments.filter((x) => x.task_id === t.id).length : 0;
+  const [tab, setTab] = React.useState<"details" | "activity">("details");
+  const [comments, setComments] = React.useState(0);
+  React.useEffect(() => { setTab("details"); setComments(0); }, [sheetTaskId]);
   return (
     <Dialog open={!!t} onOpenChange={(o) => !o && openTask(null)}>
       {t && (
@@ -30,7 +34,19 @@ export function TaskSheet() {
             </div>
             <Button variant="ghost" size="icon" aria-label="Bezárás" onClick={() => openTask(null)}><X /></Button>
           </div>
-          <div className="grid gap-6 px-6 py-5">
+          <div role="tablist" className="flex gap-1 border-b px-6">
+            {([["details", "Részletek"], ["activity", "Aktivitás"]] as const).map(([k, l]) => (
+              <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={cn("-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium", tab === k ? "border-blue-600 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {k === "activity" && <MessageSquare className="size-4" />}{l}
+                {k === "activity" && comments > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold text-white num">{comments}</span>}
+              </button>
+            ))}
+          </div>
+          <div className={cn("px-6 pt-5", tab !== "activity" && "hidden")}>
+            <ActivityPanel taskId={t.id} onCount={setComments} />
+          </div>
+          <div className={cn("grid gap-6 px-6 py-5", tab !== "details" && "hidden")}>
             <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
               <Meta label="Státusz"><StatusBadge status={t.status} /> {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}</Meta>
               <Meta label="Pont"><span className="font-semibold num">{t.points}</span></Meta>

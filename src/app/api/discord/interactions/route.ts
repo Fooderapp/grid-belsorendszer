@@ -29,6 +29,11 @@ export async function POST(req: Request) {
         .eq("id", taskId).eq("status", "open").is("assignee", null).select("number,title").maybeSingle();
       return reply(data ? `✅ A tiéd: **#${data.number} ${data.title}**` : "Valaki megelőzött, ez a task már foglalt.");
     }
+    if (action === "submit") {
+      const { data } = await db.from("tasks").update({ status: "review", submitted_at: new Date().toISOString() })
+        .eq("id", taskId).eq("status", "assigned").eq("assignee", me.id).select("number,title").maybeSingle();
+      return reply(data ? `🔍 Beadva ellenőrzésre: **#${data.number} ${data.title}**` : "Ezt csak a task gazdája adhatja be, amíg folyamatban van.");
+    }
     if (action === "approve" || action === "rework") {
       if (me.role !== "lead") return reply("Ezt csak lead teheti meg.");
       if (action === "approve") {
@@ -39,7 +44,7 @@ export async function POST(req: Request) {
         return reply(data ? `✅ Jóváhagyva: **#${data.number} ${data.title}** (+${data.points} pont)` : "Ez a task már nem vár ellenőrzésre.");
       }
       const { data } = await db.from("tasks").update({ status: "assigned" }).eq("id", taskId).eq("status", "review").select("id,number,title").maybeSingle();
-      if (data) await db.from("outbox").insert({ type: "task.rework", payload: { task_id: data.id, note: `Visszaküldte: ${me.display_name}` } });
+      if (data) await db.from("outbox").insert({ type: "task.rework", payload: { task_id: data.id, note: "", actor: me.id } });
       return reply(data ? `↩️ Visszaküldve javításra: **#${data.number} ${data.title}**` : "Ez a task már nem vár ellenőrzésre.");
     }
     if (action === "approve_member" || action === "reject_member") {

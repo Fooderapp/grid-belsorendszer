@@ -44,7 +44,7 @@ ami kiküldi a Discord-, e-mail- és webhook-értesítéseket. Percenként egy `
 3. **Bot**: Reset Token → ez a `DISCORD_BOT_TOKEN`. Hívd meg a botot a szerveredre (OAuth2 → URL Generator: `bot` + `applications.commands`;
    jogok: Send Messages, Embed Links, Manage Events, Manage Roles ha kell a szerepszinkron).
 4. **General Information**: Application ID → `DISCORD_APPLICATION_ID`, Public Key → `DISCORD_PUBLIC_KEY`.
-5. Csatorna ID-k (Discordban fejlesztői mód → jobb klikk → ID másolása): `#task-pool` → `DISCORD_POOL_CHANNEL_ID`, `#leads` → `DISCORD_LEADS_CHANNEL_ID`, szerver → `DISCORD_GUILD_ID`.
+5. Csatorna ID-k (Discordban fejlesztői mód → jobb klikk → ID másolása): `#task-pool` (Fórum típusú csatorna) → `DISCORD_POOL_FORUM_ID`, `#leads` → `DISCORD_LEADS_CHANNEL_ID`, szerver → `DISCORD_GUILD_ID`.
 6. Telepítés után: **Interactions Endpoint URL** = `https://portal.gridproject.hu/api/discord/interactions`.
 7. Perjeles parancsok regisztrálása (egyszer): `npm run discord:commands` (a három Discord változóval a környezetben).
 8. Opcionális szerepszinkron: hozz létre „Lead” és „Editor” szerepet, az ID-k: `DISCORD_LEAD_ROLE_ID`, `DISCORD_EDITOR_ROLE_ID`
@@ -97,3 +97,11 @@ npm run dev
 ## Saját szerverre költözés később
 Szabványos Postgres + Next.js: a Supabase saját hostolású változata vagy sima Postgres + `next start` Docker Compose-ban, Caddy-vel.
 Saját szerveren a Discord bot folyamatosan futhat (gateway), így a szerepek azonnal szinkronizálhatók és a Discord-szálak is tükrözhetők az appba.
+
+
+## Task aktivitás és Discord fórumok
+
+- Minden task egy Discord fórumposzt. Szabad állapotban a `#task-pool` fórumban van (`@everyone` értesítéssel), elvállalás után átkerül a vállaló saját kategóriájának `tasks` fórumába, amit csak ő és a leadek látnak. Ha nincs saját kategóriája, a bot létrehozza.
+- A bot rangjának (Grid Project) kell: csatornák kezelése, szálak és posztok kezelése, webhookok kezelése, üzenetküldés szálakban, @everyone említése, fájlcsatolás. A személyes kategóriákba a bot rangját fel kell venni.
+- A task panel Aktivitás fülén az események és a hozzászólások látszanak. A portálon írt hozzászólás webhookon azonnal megy a szálba; a Discordon írt üzenetek percenként szinkronizálódnak (`/api/discord/sync`, pg_cron `grid-discord-sync`).
+- Rendszerüzenetek a szálban csendesek (SUPPRESS_NOTIFICATIONS); értesítést csak a gazdája kap javításra visszaküldéskor és jóváhagyáskor.

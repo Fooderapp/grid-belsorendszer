@@ -19,6 +19,7 @@ export interface Profile {
   reject_reason: string | null;
   notify: Record<string, boolean>;
   ics_token: string;
+  discord_tasks_channel_id?: string | null;
 }
 
 export interface Task {
@@ -36,6 +37,9 @@ export interface Task {
   drive_folder_id: string | null;
   discord_channel_id: string | null;
   discord_message_id: string | null;
+  discord_thread_id?: string | null;
+  discord_thread_parent?: string | null;
+  discord_last_msg?: string | null;
   created_by: string | null;
   created_at: string;
   claimed_at: string | null;
@@ -80,3 +84,18 @@ export const EVENT_CATEGORY: Record<EventCategory, { label: string; color: strin
   release: { label: "Leadás / Release", color: "#f43f5e" },
   other: { label: "Egyéb", color: "#64748b" },
 };
+
+export interface TaskActivity {
+  id: number;
+  task_id: string;
+  kind: "comment" | "event";
+  source: "portal" | "discord" | "system";
+  event: "created" | "claimed" | "submitted" | "rework" | "approved" | "released" | "attachment" | null;
+  author_id: string | null;
+  author_name: string | null;
+  author_avatar: string | null;
+  body: string;
+  meta: { assignee?: string; points?: number; url?: string; kind?: string; attachments?: { url: string; name: string }[] };
+  discord_message_id: string | null;
+  created_at: string;
+}
