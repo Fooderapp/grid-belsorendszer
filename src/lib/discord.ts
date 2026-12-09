@@ -142,8 +142,9 @@ export async function deleteChannel(id: string) {
 export async function patchChannel(id: string, body: object) {
   return dfetch(`/channels/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 }
+/** null, ha a szál már nem létezik (törölték). */
 export async function getMessages(channelId: string, after?: string | null) {
-  return ((await dfetch(`/channels/${channelId}/messages?limit=50${after ? `&after=${after}` : ""}`)) || []) as Msg[];
+  return (await dfetch(`/channels/${channelId}/messages?limit=50${after ? `&after=${after}` : ""}`)) as Msg[] | null;
 }
 
 /** Gondoskodik róla, hogy a fórumban legyenek kategória-címkék (Design / Unreal Engine / C++). */

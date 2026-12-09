@@ -20,13 +20,24 @@ export async function POST(req: Request) {
   const ourHooks = new Set((hooks || []).map((h) => h.webhook_id));
   const { data: people } = await db.from("profiles").select("id,discord_id").not("discord_id", "is", null);
   const byDiscord = new Map((people || []).map((p) => [p.discord_id as string, p.id as string]));
-  let synced = 0;
+  let synced = 0, deleted = 0;
   const started = Date.now();
 
   for (const t of tasks || []) {
     if (Date.now() - started > 45_000) break;
-    let msgs: dc.DiscordMessage[];
+    let msgs: dc.DiscordMessage[] | null;
     try { msgs = await dc.getMessages(t.discord_thread_id!, t.discord_last_msg || t.discord_thread_id); } catch { continue; }
+    if (msgs === null) {
+      // A fórumposztot törölték a Discordon → a task is törlődik a portálról.
+      // Előtte még egyszer ellenőrizzük, hogy tényleg ez a task jelenlegi posztja, és a csatorna valóban nem létezik.
+      const { data: cur } = await db.from("tasks").select("discord_thread_id").eq("id", t.id).maybeSingle();
+      if (cur?.discord_thread_id === t.discord_thread_id && (await dc.getChannel(t.discord_thread_id!)) === null) {
+        await db.from("tasks").update({ discord_thread_id: null, discord_thread_parent: null }).eq("id", t.id);
+        await db.from("tasks").delete().eq("id", t.id);
+        deleted++;
+      }
+      continue;
+    }
     if (!msgs.length) continue;
     msgs.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
     const rows = msgs
@@ -51,5 +62,5 @@ export async function POST(req: Request) {
     }
     await db.from("tasks").update({ discord_last_msg: msgs[msgs.length - 1].id }).eq("id", t.id);
   }
-  return NextResponse.json({ synced });
+  return NextResponse.json({ synced, deleted });
 }
