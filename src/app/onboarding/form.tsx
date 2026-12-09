@@ -103,7 +103,7 @@ export function OnboardingForm({ me }: { me: Profile }) {
           <Button variant="ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || busy}>Vissza</Button>
           {step < STEPS.length - 1
             ? <Button variant="blue" onClick={() => setStep(step + 1)} disabled={!canNext}>Tovább</Button>
-            : <Button variant="blue" onClick={submit} disabled={!canNext || busy}>{busy ? "Küldés…" : "Jelentkezés elküldése"}</Button>}
+            : <Button variant="blue" onClick={submit} disabled={!canNext} loading={busy}>{busy ? "Küldés…" : "Jelentkezés elküldése"}</Button>}
         </div>
       </div>
     </main>

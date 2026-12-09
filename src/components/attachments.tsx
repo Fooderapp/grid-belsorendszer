@@ -45,9 +45,9 @@ export function AttachmentList({ taskId }: { taskId: string }) {
       setUploads((u) => [...u, { name: f.name, p: 0 }]);
       try {
         await uploadToDrive(taskId, f, (p) => setUploads((u) => u.map((x) => (x.name === f.name ? { ...x, p } : x))));
-        toast(`Feltöltve: ${f.name}`);
+        toast.success(`Feltöltve: ${f.name}`);
       } catch (e) {
-        toast(`${f.name}: ${(e as Error).message}`);
+        toast.error(`${f.name}: ${(e as Error).message}`);
       } finally {
         setUploads((u) => u.filter((x) => x.name !== f.name));
         refresh();
@@ -56,12 +56,12 @@ export function AttachmentList({ taskId }: { taskId: string }) {
   }
   async function addLink() {
     const r = await addLinkAttachment(taskId, link.trim());
-    if (r.ok) { setLink(""); refresh(); } else toast(r.error);
+    if (r.ok) { setLink(""); toast.success("Link csatolva."); refresh(); } else toast.error(r.error);
   }
   async function remove(a: Attachment) {
     if (!(await confirm(`„${a.name}” lekerül a taskról${a.kind === "drive" ? " és a Drive kukájába kerül" : ""}.`, "Eltávolítás"))) return;
     const r = await removeAttachment(a.id, a.kind === "drive");
-    if (!r.ok) toast(r.error);
+    if (!r.ok) toast.error(r.error); else toast.success(`„${a.name}” eltávolítva.`);
     refresh();
   }
 

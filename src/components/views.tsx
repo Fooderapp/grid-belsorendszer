@@ -1,6 +1,7 @@
 "use client";
 import { registerDiscordCommands } from "@/app/actions";
 import * as React from "react";
+import { Form } from "@/components/ui/form";
 import Link from "next/link";
 import { ChevronRight, Copy, Download, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useStore } from "./data-provider";
@@ -116,33 +117,32 @@ export function TeamView() {
   const ptsOf = (id: string) => tasks.filter((t) => t.assignee === id && t.status === "done").reduce((s, t) => s + t.points, 0) + bonuses.filter((b) => b.editor_id === id).reduce((s, b) => s + b.points, 0);
 
   function openBonus(id: string | null) {
-    if (!periods.length) return toast("Előbb indíts egy időszakot az Időszakok oldalon.");
+    if (!periods.length) return toast.info("Előbb indíts egy időszakot az Időszakok oldalon.");
     setForm({ editor: id || editors[0]?.id || "", points: "", period: currentPeriodId || periods[0].id, reason: "" });
     setBonusFor(id);
   }
-  async function saveBonus(e: React.FormEvent) {
-    e.preventDefault();
+  async function saveBonus() {
     const { error } = await sb.from("bonuses").insert({ editor_id: form.editor, points: Math.max(1, Math.round(Number(form.points))), period_id: form.period, reason: form.reason.trim(), created_by: me.id });
-    if (error) return toast("Nem sikerült: " + error.message);
-    toast(`+${form.points} pont jóváírva.`);
+    if (error) return toast.error("Nem sikerült: " + error.message);
+    toast.success(`+${form.points} pont jóváírva, az editor Discordon értesítést kap.`);
     setBonusFor(undefined);
     refresh();
   }
   async function decide(id: string, ok: boolean, role: "lead" | "editor" = "editor") {
     if (!ok && !(await confirm("A jelentkező nem kap hozzáférést. Discordon értesítést kap.", "Elutasítás"))) return;
     const { error } = ok ? await sb.rpc("approve_member", { p_user: id, p_role: role }) : await sb.rpc("reject_member", { p_user: id, p_reason: "" });
-    toast(error ? "Nem sikerült: " + error.message : ok ? "Jóváhagyva, értesítést kapott Discordon." : "Elutasítva.");
+    if (error) toast.error("Nem sikerült: " + error.message); else toast.success(ok ? "Jóváhagyva, értesítést kapott Discordon." : "Jelentkezés elutasítva.");
     refresh();
   }
   async function revoke(id: string) {
     if (!(await confirm("A tag elveszíti a hozzáférését a rendszerhez. Később újra jóváhagyható.", "Hozzáférés visszavonása"))) return;
     const { error } = await sb.rpc("reject_member", { p_user: id, p_reason: "A hozzáférést visszavonták." });
-    toast(error ? "Nem sikerült: " + error.message : "Hozzáférés visszavonva.");
+    if (error) toast.error("Nem sikerült: " + error.message); else toast.success("Hozzáférés visszavonva.");
     refresh();
   }
   async function setRole(id: string, role: "lead" | "editor") {
     const { error } = await sb.rpc("set_role", { p_user: id, p_role: role });
-    toast(error ? "Nem sikerült: " + error.message : role === "lead" ? "Lead lett." : "Editor lett.");
+    if (error) toast.error("Nem sikerült: " + error.message); else toast.success(role === "lead" ? "Lead lett." : "Editor lett.");
     refresh();
   }
 
@@ -195,14 +195,14 @@ export function TeamView() {
               <span className="font-medium">{nm(b.editor_id)}</span>
               <span className="min-w-[140px] flex-1 truncate text-muted-foreground">{b.reason}</span>
               <span className="text-xs text-muted-foreground">{periods.find((p) => p.id === b.period_id)?.name}</span>
-              <Button variant="ghost" size="sm" className="text-destructive" onClick={async () => { if (await confirm("Az extra pont törlődik, és kikerül az elosztásból.", "Törlés")) { await sb.from("bonuses").delete().eq("id", b.id); refresh(); } }}>Törlés</Button>
+              <Button variant="ghost" size="sm" className="text-destructive" onClick={async () => { if (await confirm("Az extra pont törlődik, és kikerül az elosztásból.", "Törlés")) { const { error } = await sb.from("bonuses").delete().eq("id", b.id); if (error) toast.error("Nem sikerült: " + error.message); else toast.success("Extra pont törölve."); refresh(); } }}>Törlés</Button>
             </div>
           ))}
         </>
       )}
       <Dialog open={bonusFor !== undefined} onOpenChange={(o) => !o && setBonusFor(undefined)}>
         <DialogContent title="Extra pont adása" description="Task nélkül jóváírt pont, ugyanúgy beszámít az időszak editor-elosztásába. Az editor Discordon értesítést kap.">
-          <form onSubmit={saveBonus} className="grid gap-4">
+          <Form onSubmit={saveBonus} className="grid gap-4">
             <Label>Editor<Select required value={form.editor} onChange={(e) => setForm({ ...form, editor: e.target.value })}>{editors.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</Select></Label>
             <div className="grid grid-cols-2 gap-3">
               <Label>Pont<Input type="number" min={1} required value={form.points} onChange={(e) => setForm({ ...form, points: e.target.value })} /></Label>
@@ -213,7 +213,7 @@ export function TeamView() {
               <Button type="button" variant="outline" onClick={() => setBonusFor(undefined)}>Mégse</Button>
               <Button type="submit" variant="green">Pont jóváírása</Button>
             </div>
-          </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </Layout>
@@ -233,14 +233,13 @@ export function PeriodsView() {
     Promise.all(periods.map(async (p) => [p.id, Number((await sb.rpc("editor_pool", { p_period: p.id })).data || 0)] as const)).then((r) => setPools(Object.fromEntries(r)));
   }, [sb, periods, revenue, leadPct]);
 
-  async function start(e: React.FormEvent) {
-    e.preventDefault();
+  async function start() {
     const { data, error } = await sb.from("periods").insert({ name: name.trim(), created_by: me.id }).select("id").single();
-    if (error) return toast("Nem sikerült: " + error.message);
+    if (error) return toast.error("Nem sikerült: " + error.message);
     await sb.from("period_finance").upsert({ period_id: data.id, revenue: Math.max(0, Number(rev) || 0) });
     await sb.from("app_settings").update({ current_period_id: data.id }).eq("id", 1);
     setName(""); setRev("0"); setPeriodSel(data.id);
-    toast("Új időszak indult, ez lett az aktív.");
+    toast.success("Új időszak indult, ez lett az aktív.");
     refresh();
   }
   return (
@@ -248,17 +247,17 @@ export function PeriodsView() {
       <CardHeader title="Időszakok" description={leadUI ? "Bevétel időszakonként, a lead/editor arány és a kifizetési kimutatás." : "Az editor keret időszakonként."} />
       {leadUI && (
         <>
-          <form onSubmit={start} className="grid items-end gap-3 border-t bg-muted/40 px-6 py-4 sm:grid-cols-[1fr_160px_auto]">
+          <Form onSubmit={start} className="grid items-end gap-3 border-t bg-muted/40 px-6 py-4 sm:grid-cols-[1fr_160px_auto]">
             <Label>Új időszak<Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="pl. 2027 január" /></Label>
             <Label>Bevétel (Ft)<Input type="number" min={0} step={1000} value={rev} onChange={(e) => setRev(e.target.value)} className="text-right num" /></Label>
             <Button variant="blue" type="submit">Indítás</Button>
-          </form>
-          <form onSubmit={async (e) => { e.preventDefault(); const v = Math.min(100, Math.max(0, Math.round(Number(pct)))); const { error } = await sb.from("finance_settings").update({ lead_pct: v }).eq("id", 1); toast(error ? error.message : "Arány mentve."); refresh(); }}
+          </Form>
+          <Form onSubmit={async () => { const v = Math.min(100, Math.max(0, Math.round(Number(pct)))); const { error } = await sb.from("finance_settings").update({ lead_pct: v }).eq("id", 1); if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`Arány mentve: ${v}% lead / ${100 - v}% editor.`); refresh(); }}
             className="flex flex-wrap items-end gap-3 border-t px-6 py-4">
             <Label>Leadek része (%)<Input type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} className="w-28 text-right num" /></Label>
             <Button variant="outline" type="submit">Mentés</Button>
             <span className="pb-2 text-sm text-muted-foreground">A maradék {100 - (leadPct ?? 60)}% oszlik el az editorok között.</span>
-          </form>
+          </Form>
         </>
       )}
       {!periods.length && <div className="border-t px-6 py-14 text-center text-sm text-muted-foreground">Még nincs időszak. Egy lead indítson egyet a bevétellel.</div>}
@@ -281,12 +280,12 @@ function PeriodRow({ id, name, active, revenue, pool }: { id: string; name: stri
       </div>
       {leadUI && (
         <div className="flex flex-wrap items-center gap-2">
-          <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); const { error } = await sb.from("period_finance").upsert({ period_id: id, revenue: Math.max(0, Number(v) || 0), updated_at: new Date().toISOString() }); toast(error ? error.message : "Bevétel mentve."); refresh(); }}>
+          <Form className="flex gap-2" onSubmit={async () => { const { error } = await sb.from("period_finance").upsert({ period_id: id, revenue: Math.max(0, Number(v) || 0), updated_at: new Date().toISOString() }); if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`Bevétel mentve: ${name}.`); refresh(); }}>
             <Input type="number" min={0} step={1000} value={v} onChange={(e) => setV(e.target.value)} className="w-36 text-right num" aria-label="Bevétel Ft" />
             <Button variant="outline" size="sm" type="submit">Mentés</Button>
-          </form>
-          {!active && <Button variant="ghost" size="sm" onClick={async () => { await sb.from("app_settings").update({ current_period_id: id }).eq("id", 1); refresh(); }}>Aktívvá tesz</Button>}
-          <Button asChild variant="ghost" size="sm"><a href={`/api/export/payout?period=${id}`}><Download />CSV</a></Button>
+          </Form>
+          {!active && <Button variant="ghost" size="sm" onClick={async () => { const { error } = await sb.from("app_settings").update({ current_period_id: id }).eq("id", 1); if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`${name} lett az aktív időszak.`); refresh(); }}>Aktívvá tesz</Button>}
+          <Button asChild variant="ghost" size="sm"><a href={`/api/export/payout?period=${id}`} onClick={() => toast.info("A CSV letöltése elindult.")}><Download />CSV</a></Button>
           <Button asChild variant="ghost" size="sm"><Link href={`/periods/${id}/report`}><FileText />Kimutatás</Link></Button>
         </div>
       )}
@@ -317,7 +316,7 @@ export function SettingsView() {
     const n = { ...notify, [k]: v };
     setNotify(n);
     const { error } = await sb.from("profiles").update({ notify: n }).eq("id", me.id);
-    if (error) toast(error.message);
+    if (error) toast.error("Nem sikerült menteni: " + error.message); else toast.success(v ? "Értesítés bekapcsolva." : "Értesítés kikapcsolva.");
   }
   const NOTIFY: [string, string][] = [
     ["discord_dm", "Discord privát üzenet (DM)"], ["email", "E-mail is"], ["claimed", "Elvállalt / visszarakott task"], ["rework", "Vissza javításra"],
@@ -341,8 +340,8 @@ export function SettingsView() {
         <p className="mt-1 text-sm text-muted-foreground">Vedd fel ezt a linket a Google, Apple vagy Outlook naptáradba „feliratkozás URL-ről” módon. Benne vannak a határidőid és a stúdió eseményei. Ne oszd meg másokkal.</p>
         <div className="mt-2 flex gap-2">
           <Input readOnly value={icsUrl} onFocus={(e) => e.target.select()} />
-          <Button variant="outline" onClick={() => navigator.clipboard.writeText(icsUrl).then(() => toast("Link másolva."))}><Copy />Másolás</Button>
-          <Button variant="ghost" size="icon" aria-label="Új link" title="Új link (a régi megszűnik)" onClick={async () => { if (await confirm("A régi naptárlink megszűnik, újat kell felvenned.", "Új link")) { await sb.from("profiles").update({ ics_token: crypto.randomUUID() }).eq("id", me.id); refresh(); } }}><RefreshCw /></Button>
+          <Button variant="outline" onClick={() => navigator.clipboard.writeText(icsUrl).then(() => toast.success("Naptárlink a vágólapon."), () => toast.error("Nem sikerült másolni."))}><Copy />Másolás</Button>
+          <Button variant="ghost" size="icon" aria-label="Új link" title="Új link (a régi megszűnik)" onClick={async () => { if (await confirm("A régi naptárlink megszűnik, újat kell felvenned.", "Új link")) { const { error } = await sb.from("profiles").update({ ics_token: crypto.randomUUID() }).eq("id", me.id); if (error) toast.error("Nem sikerült: " + error.message); else toast.success("Új naptárlink készült, a régi megszűnt."); refresh(); } }}><RefreshCw /></Button>
         </div>
       </div>
       {leadUI && (
@@ -350,7 +349,7 @@ export function SettingsView() {
           <div className="border-t px-6 py-4">
             <div className="text-sm font-semibold">Discord parancsok</div>
             <p className="mt-1 text-sm text-muted-foreground">A /pool, /sajat és /pontjaim parancsok felvétele a stúdió Discord szerverére. Elég egyszer lefuttatni, illetve ha a parancsok változnak.</p>
-            <Button className="mt-2" variant="outline" onClick={async () => { const r = await registerDiscordCommands(); toast(r.ok ? "Discord parancsok regisztrálva." : r.error); }}><RefreshCw />Parancsok regisztrálása</Button>
+            <Button className="mt-2" variant="outline" onClick={async () => { const r = await registerDiscordCommands(); if (r.ok) toast.success("Kész: a /pool, /sajat és /pontjaim parancs él a Discordon."); else toast.error(r.error); }}><RefreshCw />Parancsok regisztrálása</Button>
           </div>
           <div className="border-t px-6 py-4">
             <div className="text-sm font-semibold">Kimenő webhookok</div>
@@ -358,14 +357,14 @@ export function SettingsView() {
             {hooks.map((h) => (
               <div key={h.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">{h.url}</span>
-                <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(h.secret).then(() => toast("Titok másolva."))}><Copy />Titok</Button>
-                <Button variant="ghost" size="icon" aria-label="Törlés" onClick={async () => { await sb.from("webhooks").delete().eq("id", h.id); setHooks(hooks.filter((x) => x.id !== h.id)); }}><Trash2 /></Button>
+                <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(h.secret).then(() => toast.success("Webhook titok a vágólapon."), () => toast.error("Nem sikerült másolni."))}><Copy />Titok</Button>
+                <Button variant="ghost" size="icon" aria-label="Törlés" onClick={async () => { if (!(await confirm("A webhook törlődik, ide többé nem mennek események.", "Törlés"))) return; const { error } = await sb.from("webhooks").delete().eq("id", h.id); if (error) return toast.error("Nem sikerült: " + error.message); setHooks(hooks.filter((x) => x.id !== h.id)); toast.success("Webhook törölve."); }}><Trash2 /></Button>
               </div>
             ))}
-            <form className="mt-2 flex gap-2" onSubmit={async (e) => { e.preventDefault(); const { data, error } = await sb.from("webhooks").insert({ url: hookUrl.trim() }).select("*").single(); if (error) return toast(error.message); setHooks([...hooks, data]); setHookUrl(""); }}>
+            <Form className="mt-2 flex gap-2" onSubmit={async () => { const { data, error } = await sb.from("webhooks").insert({ url: hookUrl.trim() }).select("*").single(); if (error) return toast.error("Nem sikerült: " + error.message); setHooks([...hooks, data]); setHookUrl(""); toast.success("Webhook hozzáadva."); }}>
               <Input type="url" required placeholder="https://n8n.gridproject.hu/webhook/…" value={hookUrl} onChange={(e) => setHookUrl(e.target.value)} />
               <Button variant="outline" type="submit"><Plus />Hozzáadás</Button>
-            </form>
+            </Form>
           </div>
           <div className="border-t px-6 py-4">
             <div className="text-sm font-semibold">Verziókezelő (Lore / Git)</div>

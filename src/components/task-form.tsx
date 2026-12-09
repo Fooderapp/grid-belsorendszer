@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { Form } from "@/components/ui/form";
 import { useStore } from "./data-provider";
 import { Dialog, DialogContent } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -35,12 +36,11 @@ export function TaskForm() {
   }, [open, formTask]);
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault();
     setBusy(true);
     const r = await saveTask({ id: formTask?.id, title, brief_html: brief, category: cat, points: Number(points), deadline: deadline || null, figma_url: figma || null });
     setBusy(false);
-    if (!r.ok) return toast(r.error);
-    toast(formTask ? "Mentve." : "Kikerült a poolba. Csatolmányt a task panelén adhatsz hozzá.");
+    if (!r.ok) return toast.error(r.error);
+    toast.success(formTask ? "Task mentve." : "Kikerült a poolba. Csatolmányt a task panelén adhatsz hozzá.");
     editTask(undefined);
     refresh();
     if (!formTask && r.id) openTask(r.id);
@@ -49,7 +49,7 @@ export function TaskForm() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && editTask(undefined)}>
       <DialogContent title={formTask ? "Task szerkesztése" : "Új task"} description="A task a mentés után azonnal megjelenik a poolban és a Discordon." className="sm:max-w-2xl">
-        <form onSubmit={submit} className="grid gap-4" key={key}>
+        <Form onSubmit={submit} className="grid gap-4" key={key}>
           <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-medium">Típus</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -74,9 +74,9 @@ export function TaskForm() {
           <Label>Figma link (opcionális)<Input type="url" value={figma} onChange={(e) => setFigma(e.target.value)} placeholder="https://www.figma.com/design/…" /></Label>
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => editTask(undefined)}>Mégse</Button>
-            <Button type="submit" variant="blue" disabled={busy}>{busy ? "Mentés…" : "Mentés"}</Button>
+            <Button type="submit" variant="blue" loading={busy}>{busy ? "Mentés…" : formTask ? "Mentés" : "Kiírás a poolba"}</Button>
           </div>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

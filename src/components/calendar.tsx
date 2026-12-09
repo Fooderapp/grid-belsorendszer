@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { Form } from "@/components/ui/form";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useStore } from "./data-provider";
 import { Button } from "./ui/button";
@@ -171,25 +172,26 @@ export function EventForm() {
     if (eventForm) setF({ title: ev?.title || "", date: ev?.date || eventForm.date || todayStr(), time: ev?.time?.slice(0, 5) || "", category: ev?.category || "milestone", note: ev?.note || "" });
   }, [eventForm, ev]);
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function save() {
     const row = { title: f.title.trim(), date: f.date, time: f.time || null, category: f.category, note: f.note.trim() };
     const { error } = ev ? await sb.from("calendar_events").update(row).eq("id", ev.id) : await sb.from("calendar_events").insert({ ...row, created_by: me.id });
-    if (error) return toast("Nem sikerült menteni: " + error.message);
-    toast(ev ? "Esemény mentve." : "Esemény felkerült a naptárba és a Discordra.");
+    if (error) return toast.error("Nem sikerült menteni: " + error.message);
+    toast.success(ev ? "Esemény mentve." : "Esemény felkerült a naptárba és a Discordra.");
     editEvent(null);
     refresh();
   }
   async function del() {
     if (!ev || !(await confirm("Az esemény törlődik a naptárból és a Discordról.", "Törlés"))) return;
-    await sb.from("calendar_events").delete().eq("id", ev.id);
+    const { error } = await sb.from("calendar_events").delete().eq("id", ev.id);
+    if (error) return toast.error("Nem sikerült törölni: " + error.message);
+    toast.success("Esemény törölve.");
     editEvent(null);
     refresh();
   }
   return (
     <Dialog open={!!eventForm} onOpenChange={(o) => !o && editEvent(null)}>
       <DialogContent title={ev ? "Esemény szerkesztése" : "Új esemény"} description="Mindenki látja a naptárban, és Discord eseményként is megjelenik.">
-        <form onSubmit={save} className="grid gap-4">
+        <Form onSubmit={save} className="grid gap-4">
           <Label>Esemény neve<Input required maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="pl. Playtest, Demo leadás, Milestone review" /></Label>
           <div className="grid grid-cols-2 gap-3">
             <Label>Dátum<Input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Label>
@@ -206,7 +208,7 @@ export function EventForm() {
             <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => editEvent(null)}>Mégse</Button>
             <Button type="submit" variant="blue">Mentés</Button>
           </div>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

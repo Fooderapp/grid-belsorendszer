@@ -17,12 +17,12 @@ export function useTaskActions() {
   const { previewAs, refresh, openTask } = useStore();
 
   async function run(fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) {
-    if (previewAs) { toast("Editor előnézet: itt a gombok nem módosítanak semmit."); return; }
+    if (previewAs) { toast.info("Editor előnézet: itt a gombok nem módosítanak semmit."); return; }
     const { error } = await fn();
     if (error) {
       const key = Object.keys(MSG).find((k) => error.message.includes(k));
-      toast(key ? MSG[key] : "Nem sikerült: " + error.message);
-    } else toast(ok);
+      toast.error(key ? MSG[key] : "Nem sikerült: " + error.message);
+    } else toast.success(ok);
     refresh();
   }
 
@@ -31,8 +31,9 @@ export function useTaskActions() {
     submit: (t: Task) => run(() => sb.rpc("submit_task", { p_task: t.id }), "Elküldve ellenőrzésre."),
     approve: (t: Task) => run(() => sb.rpc("approve_task", { p_task: t.id }), "Jóváhagyva, a pontok jóváíródtak."),
     rework: async (t: Task) => {
-      if (previewAs) return toast("Editor előnézet: itt a gombok nem módosítanak semmit.");
-      const note = window.prompt?.("Mit kell javítani? (megkapja Discordon)") ?? "";
+      if (previewAs) return toast.info("Editor előnézet: itt a gombok nem módosítanak semmit.");
+      const note = window.prompt?.("Mit kell javítani? (megkapja Discordon)");
+      if (note === null) { toast.info("Mégse: a task nem került vissza."); return; }
       return run(() => sb.rpc("rework_task", { p_task: t.id, p_note: note || "" }), "Visszaküldve javításra.");
     },
     release: async (t: Task) => {
