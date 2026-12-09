@@ -1,0 +1,82 @@
+export type Role = "lead" | "editor";
+export type TaskStatus = "open" | "assigned" | "review" | "done";
+export type TaskCategory = "design" | "ue" | "cpp";
+export type EventCategory = "milestone" | "playtest" | "meeting" | "release" | "other";
+
+export interface Profile {
+  id: string;
+  display_name: string;
+  avatar_url: string | null;
+  discord_id: string | null;
+  email: string | null;
+  role: Role;
+  status: "onboarding" | "pending" | "approved" | "rejected";
+  full_name: string | null;
+  skills: string[];
+  bio: string;
+  portfolio_url: string | null;
+  onboarded_at: string | null;
+  reject_reason: string | null;
+  notify: Record<string, boolean>;
+  ics_token: string;
+}
+
+export interface Task {
+  id: string;
+  number: number;
+  title: string;
+  brief_html: string;
+  category: TaskCategory;
+  points: number;
+  deadline: string | null;
+  status: TaskStatus;
+  assignee: string | null;
+  period_id: string | null;
+  figma_url: string | null;
+  drive_folder_id: string | null;
+  discord_channel_id: string | null;
+  discord_message_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  claimed_at: string | null;
+  submitted_at: string | null;
+  done_at: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  task_id: string;
+  kind: "drive" | "link";
+  name: string;
+  mime: string | null;
+  size_bytes: number | null;
+  drive_file_id: string | null;
+  url: string | null;
+  preview_url: string | null;
+  created_at: string;
+}
+
+export interface Period { id: string; name: string; created_at: string }
+export interface Bonus { id: string; editor_id: string; period_id: string; points: number; reason: string; created_at: string }
+export interface CalendarEvent { id: string; title: string; date: string; time: string | null; category: EventCategory; note: string }
+
+export const CATEGORY: Record<TaskCategory, { label: string }> = {
+  design: { label: "Design" },
+  ue: { label: "Unreal Engine" },
+  cpp: { label: "C++ kód" },
+};
+
+export const STATUS_LABEL: Record<TaskStatus, string> = {
+  open: "Szabad",
+  assigned: "Folyamatban",
+  review: "Ellenőrzésre vár",
+  done: "Kész",
+};
+
+export const EVENT_CATEGORY: Record<EventCategory, { label: string; color: string }> = {
+  milestone: { label: "Milestone", color: "#8b5cf6" },
+  playtest: { label: "Playtest", color: "#10b981" },
+  meeting: { label: "Meeting", color: "#3b82f6" },
+  release: { label: "Leadás / Release", color: "#f43f5e" },
+  other: { label: "Egyéb", color: "#64748b" },
+};

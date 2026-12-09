@@ -1,0 +1,169 @@
+import "server-only";
+import { supabaseAdmin } from "./supabase/admin";
+import type { Task, Profile } from "./types";
+import * as dc from "./discord";
+import { createFolder, driveEnabled } from "./drive";
+import { sendEmail } from "./email";
+import { deliverWebhooks } from "./webhooks";
+
+type Row = { id: number; type: string; payload: Record<string, unknown>; attempts: number };
+const APP = process.env.NEXT_PUBLIC_APP_URL || "";
+
+async function loadTask(id: unknown) {
+  const { data } = await supabaseAdmin().from("tasks").select("*").eq("id", id as string).maybeSingle();
+  return data as Task | null;
+}
+async function loadProfile(id: unknown) {
+  if (!id) return null;
+  const { data } = await supabaseAdmin().from("profiles").select("*").eq("id", id as string).maybeSingle();
+  return data as Profile | null;
+}
+
+/** Személyes értesítés: Discord DM és/vagy e-mail, a felhasználó beállításai szerint. */
+async function notifyUser(p: Profile | null, kind: string, title: string, text: string, task?: Task | null) {
+  if (!p || p.notify?.[kind] === false) return;
+  if (p.discord_id && p.notify?.discord_dm !== false && dc.discordEnabled()) {
+    await dc.sendDM(p.discord_id, {
+      content: `**${title}**\n${text}`,
+      ...(task ? { components: [{ type: 1, components: [{ type: 2, style: 5, label: "Megnyitás", url: `${APP}/?task=${task.id}` }] }] } : {}),
+    });
+  }
+  if (p.email && p.notify?.email) await sendEmail(p.email, title, `${text}\n\n${task ? `${APP}/?task=${task.id}` : APP}`);
+}
+
+async function syncPoolMessage(t: Task) {
+  const pool = process.env.DISCORD_POOL_CHANNEL_ID;
+  if (!pool || !dc.discordEnabled()) return;
+  const assignee = await loadProfile(t.assignee);
+  const body = { embeds: [dc.taskEmbed(t, assignee?.display_name)], components: dc.taskComponents(t, "pool") };
+  if (t.discord_message_id && t.discord_channel_id) await dc.editMessage(t.discord_channel_id, t.discord_message_id, body);
+  else {
+    const msg = await dc.postMessage(pool, { content: "🆕 Új task a poolban", ...body });
+    if (msg) await supabaseAdmin().from("tasks").update({ discord_channel_id: pool, discord_message_id: msg.id }).eq("id", t.id);
+  }
+}
+
+async function handle(row: Row) {
+  const p = row.payload;
+  const t = p.task_id ? await loadTask(p.task_id) : null;
+  switch (row.type) {
+    case "task.created":
+      if (!t) break;
+      if (driveEnabled() && !t.drive_folder_id) {
+        const folder = await createFolder(`#${t.number} ${t.title}`.slice(0, 120));
+        await supabaseAdmin().from("tasks").update({ drive_folder_id: folder }).eq("id", t.id);
+      }
+      await syncPoolMessage(t);
+      break;
+    case "task.updated":
+      if (t) await syncPoolMessage(t);
+      break;
+    case "task.claimed":
+      if (!t) break;
+      await syncPoolMessage(t);
+      await notifyUser(await loadProfile(t.assignee), "claimed", `A tiéd: #${t.number} ${t.title}`, `${t.points} pont · határidő: ${t.deadline || "—"}`, t);
+      break;
+    case "task.submitted": {
+      if (!t) break;
+      await syncPoolMessage(t);
+      const leads = process.env.DISCORD_LEADS_CHANNEL_ID;
+      const a = await loadProfile(t.assignee);
+      if (leads && dc.discordEnabled())
+        await dc.postMessage(leads, { content: `🔍 **${a?.display_name || "Valaki"}** ellenőrzésre küldte`, embeds: [dc.taskEmbed(t, a?.display_name)], components: dc.taskComponents(t, "leads") });
+      const { data: leadProfiles } = await supabaseAdmin().from("profiles").select("*").eq("role", "lead");
+      for (const l of (leadProfiles || []) as Profile[]) if (l.notify?.email && l.email) await sendEmail(l.email, `Ellenőrzésre vár: #${t.number} ${t.title}`, `${APP}/?task=${t.id}`);
+      break;
+    }
+    case "task.approved":
+      if (!t) break;
+      await syncPoolMessage(t);
+      await notifyUser(await loadProfile(t.assignee), "approved", `Jóváhagyva: #${t.number} ${t.title}`, `+${t.points} pont jóváírva. 🎉`, t);
+      break;
+    case "task.rework":
+      if (!t) break;
+      await syncPoolMessage(t);
+      await notifyUser(await loadProfile(t.assignee), "rework", `Vissza javításra: #${t.number} ${t.title}`, (p.note as string) || "Nézd meg a megjegyzéseket a tasknál.", t);
+      break;
+    case "task.released":
+      if (!t) break;
+      await syncPoolMessage(t);
+      await notifyUser(await loadProfile(p.assignee), "claimed", `Visszakerült a poolba: #${t.number} ${t.title}`, "Egy lead visszarakta a taskot a poolba.", t);
+      break;
+    case "task.deleted":
+      if (p.discord_channel_id && p.discord_message_id && dc.discordEnabled()) await dc.deleteMessage(p.discord_channel_id as string, p.discord_message_id as string);
+      break;
+    case "task.deadline": {
+      if (!t) break;
+      const label = p.kind === "overdue" ? "lejárt" : p.kind === "24h" ? "holnap jár le" : "2 nap múlva jár le";
+      if (t.assignee) await notifyUser(await loadProfile(t.assignee), "deadline", `Határidő: #${t.number} ${t.title}`, `A task határideje ${label} (${t.deadline}).`, t);
+      else if (p.kind === "overdue" && process.env.DISCORD_LEADS_CHANNEL_ID && dc.discordEnabled())
+        await dc.postMessage(process.env.DISCORD_LEADS_CHANNEL_ID, { content: `⏰ Lejárt, de senki nem vállalta: **#${t.number} ${t.title}**`, embeds: [dc.taskEmbed(t)] });
+      break;
+    }
+    case "bonus.created":
+      await notifyUser(await loadProfile(p.editor_id), "bonus", `+${p.points} extra pont`, (p.reason as string) || "Egy lead extra pontot adott.");
+      break;
+    case "calendar.insert":
+    case "calendar.update": {
+      if (!dc.discordEnabled()) break;
+      const { data: ev } = await supabaseAdmin().from("calendar_events").select("*").eq("id", p.event_id as string).maybeSingle();
+      if (!ev) break;
+      const id = await dc.upsertScheduledEvent(ev.discord_event_id, ev);
+      if (id && id !== ev.discord_event_id) await supabaseAdmin().from("calendar_events").update({ discord_event_id: id }).eq("id", ev.id);
+      break;
+    }
+    case "member.pending": {
+      const u = await loadProfile(p.user_id);
+      if (!u) break;
+      const leads = process.env.DISCORD_LEADS_CHANNEL_ID;
+      if (leads && dc.discordEnabled()) await dc.postMessage(leads, { content: "🙋 Új jelentkező vár jóváhagyásra", embeds: [dc.memberEmbed(u)], components: dc.memberComponents(u.id) });
+      const { data: leadProfiles } = await supabaseAdmin().from("profiles").select("*").eq("role", "lead").eq("status", "approved");
+      for (const l of (leadProfiles || []) as Profile[]) if (l.notify?.email && l.email) await sendEmail(l.email, `Új jelentkező: ${u.display_name}`, `${APP}/team`);
+      break;
+    }
+    case "member.approved": {
+      const u = await loadProfile(p.user_id);
+      if (!u) break;
+      if (u.discord_id && dc.discordEnabled()) {
+        await dc.sendDM(u.discord_id, { content: `**Üdv a Grid Projectben, ${u.display_name}!** 🎉\nA hozzáférésedet jóváhagyták, mostantól beléphetsz: ${APP}` });
+        await dc.syncDiscordRole(u.discord_id, u.role);
+      }
+      if (u.email) await sendEmail(u.email, "Hozzáférés jóváhagyva – Grid Project", `A hozzáférésedet jóváhagyták: ${APP}`);
+      break;
+    }
+    case "member.rejected": {
+      const u = await loadProfile(p.user_id);
+      if (u?.discord_id && dc.discordEnabled()) await dc.sendDM(u.discord_id, { content: `A Grid Project hozzáférésed nem lett jóváhagyva.${p.reason ? `\nIndoklás: ${p.reason}` : ""}` });
+      break;
+    }
+    case "profile.role": {
+      const u = await loadProfile(p.user_id);
+      if (u?.discord_id) await dc.syncDiscordRole(u.discord_id, u.role);
+      break;
+    }
+    case "calendar.delete":
+      if (p.discord_event_id && dc.discordEnabled()) await dc.deleteScheduledEvent(p.discord_event_id as string);
+      break;
+  }
+  await deliverWebhooks(row.type, { ...p, task: t ? { id: t.id, number: t.number, title: t.title, status: t.status, points: t.points, assignee: t.assignee, deadline: t.deadline } : undefined });
+}
+
+/** Feldolgozza a függő outbox sorokat (egyszerre max 25-öt). */
+export async function processOutbox() {
+  const db = supabaseAdmin();
+  const { data: rows } = await db.from("outbox").select("id,type,payload,attempts").is("processed_at", null).lt("attempts", 8).order("id").limit(25);
+  let done = 0;
+  for (const row of (rows || []) as Row[]) {
+    // optimista zár: csak akkor dolgozzuk fel, ha más még nem vette fel ezt a próbálkozást
+    const { data: locked } = await db.from("outbox").update({ attempts: row.attempts + 1 }).eq("id", row.id).eq("attempts", row.attempts).is("processed_at", null).select("id").maybeSingle();
+    if (!locked) continue;
+    try {
+      await handle(row);
+      await db.from("outbox").update({ processed_at: new Date().toISOString(), last_error: null }).eq("id", row.id);
+      done++;
+    } catch (e) {
+      await db.from("outbox").update({ last_error: String(e).slice(0, 2000) }).eq("id", row.id);
+    }
+  }
+  return done;
+}
