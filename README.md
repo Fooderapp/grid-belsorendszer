@@ -28,13 +28,13 @@ ami kiküldi a Discord-, e-mail- és webhook-értesítéseket. Percenként egy `
 1. Hozz létre egy projektet (régió: Frankfurt).
 2. **SQL Editor** → másold be és futtasd a `supabase/migrations/0001_init.sql` tartalmát.
 3. **Authentication → Providers → Discord**: kapcsold be, a Client ID / Secret a Discord alkalmazásodból jön (2. lépés).
-4. **Authentication → URL Configuration**: Site URL = `https://app.gridproject.hu`, Redirect URLs közé vedd fel:
-   `https://app.gridproject.hu/auth/callback` és fejlesztéshez `http://localhost:3000/auth/callback`.
+4. **Authentication → URL Configuration**: Site URL = `https://portal.gridproject.hu`, Redirect URLs közé vedd fel:
+   `https://portal.gridproject.hu/auth/callback` és fejlesztéshez `http://localhost:3000/auth/callback`.
 5. **Project Settings → API**: jegyezd fel az URL-t, az `anon` és a `service_role` kulcsot.
 6. A dispatcher bekötése (SQL Editorban, a titok egy általad generált hosszú véletlen szöveg):
    ```sql
    insert into public.internal_config (key, value) values
-     ('dispatch_url', 'https://app.gridproject.hu/api/outbox/dispatch'),
+     ('dispatch_url', 'https://portal.gridproject.hu/api/outbox/dispatch'),
      ('dispatch_secret', 'IDE-EGY-HOSSZU-VELETLEN-TITOK');
    ```
 
@@ -45,7 +45,7 @@ ami kiküldi a Discord-, e-mail- és webhook-értesítéseket. Percenként egy `
    jogok: Send Messages, Embed Links, Manage Events, Manage Roles ha kell a szerepszinkron).
 4. **General Information**: Application ID → `DISCORD_APPLICATION_ID`, Public Key → `DISCORD_PUBLIC_KEY`.
 5. Csatorna ID-k (Discordban fejlesztői mód → jobb klikk → ID másolása): `#task-pool` → `DISCORD_POOL_CHANNEL_ID`, `#leads` → `DISCORD_LEADS_CHANNEL_ID`, szerver → `DISCORD_GUILD_ID`.
-6. Telepítés után: **Interactions Endpoint URL** = `https://app.gridproject.hu/api/discord/interactions`.
+6. Telepítés után: **Interactions Endpoint URL** = `https://portal.gridproject.hu/api/discord/interactions`.
 7. Perjeles parancsok regisztrálása (egyszer): `npm run discord:commands` (a három Discord változóval a környezetben).
 8. Opcionális szerepszinkron: hozz létre „Lead” és „Editor” szerepet, az ID-k: `DISCORD_LEAD_ROLE_ID`, `DISCORD_EDITOR_ROLE_ID`
    (a bot szerepe legyen feljebb a listában ezeknél).
@@ -65,7 +65,7 @@ A szolgáltatásfióknak nincs saját tárhelye, ezért kell a közös meghajtó
 ### 4. Vercel
 1. Vercel → **Add New Project** → importáld a `Fooderapp/grid-belsorendszer` repót (minden push a `main` ágra automatikusan élesít).
 2. **Environment Variables**: az `.env.example` összes kitöltött változója (Production + Preview).
-3. Deploy. **Settings → Domains** → `app.gridproject.hu` hozzáadása.
+3. Deploy. **Settings → Domains** → `portal.gridproject.hu` hozzáadása.
 4. A domainszolgáltatódnál: **CNAME** rekord, név `app`, érték a Vercel által mutatott cél (általában `cname.vercel-dns.com`).
 5. Ellenőrizd a Vercel csomagodat: az ingyenes Hobby csomag a feltételei szerint nem kereskedelmi használatra való.
 

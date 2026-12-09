@@ -519,5 +519,16 @@ select cron.schedule('grid-outbox-retry', '* * * * *', $$
     and exists (select 1 from public.internal_config where key = 'dispatch_url');
 $$);
 
+-- ───────────────────────── API jogosultságok ─────────────────────────
+-- Az új Supabase projektek nem adnak automatikusan API-hozzáférést az új táblákhoz, ezért itt adjuk meg.
+-- A tényleges korlátozást a fenti RLS szabályok végzik.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
+revoke all on public.outbox, public.reminders_sent, public.internal_config from authenticated;
+revoke execute on function public.enqueue(text, jsonb), public.enqueue_deadline_reminders() from authenticated, anon, public;
+
 -- ───────────────────────── Realtime ─────────────────────────
 alter publication supabase_realtime add table public.tasks, public.attachments, public.calendar_events, public.bonuses, public.periods, public.app_settings, public.profiles;
