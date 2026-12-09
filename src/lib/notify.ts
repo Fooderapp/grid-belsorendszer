@@ -62,6 +62,12 @@ async function syncTaskThread(t: Task, opts: { announce?: boolean } = {}) {
     return;
   }
 
+  // friss állapot: ha közben egy másik futás már áttette a jó helyre, csak frissítjük
+  const fresh = await loadTask(t.id);
+  if (fresh?.discord_thread_id && fresh.discord_thread_parent === target) {
+    await dc.editMessage(fresh.discord_thread_id, fresh.discord_thread_id, card);
+    return;
+  }
   const tags = await dc.forumTagIds(target, [CAT_TAG[t.category]]);
   const content = context === "pool"
     ? `@everyone 🆕 **Új task a poolban** · ${t.points} pont`
@@ -235,18 +241,22 @@ async function handle(row: Row) {
 /** Feldolgozza a függő outbox sorokat (egyszerre max 25-öt). */
 export async function processOutbox() {
   const db = supabaseAdmin();
-  const { data: rows } = await db.from("outbox").select("id,type,payload,attempts").is("processed_at", null).lt("attempts", 8).order("id").limit(25);
+  const now = new Date().toISOString();
+  const { data: rows } = await db.from("outbox").select("id,type,payload,attempts").is("processed_at", null).lt("attempts", 8)
+    .or(`locked_until.is.null,locked_until.lt.${now}`).order("id").limit(25);
   let done = 0;
   for (const row of (rows || []) as Row[]) {
-    // optimista zár: csak akkor dolgozzuk fel, ha más még nem vette fel ezt a próbálkozást
-    const { data: locked } = await db.from("outbox").update({ attempts: row.attempts + 1 }).eq("id", row.id).eq("attempts", row.attempts).is("processed_at", null).select("id").maybeSingle();
+    // bérlet: 2 percig csak ez a feldolgozó dolgozhat a soron, így a percenkénti újrapróbálás nem kezdi újra, amíg fut
+    const { data: locked } = await db.from("outbox")
+      .update({ attempts: row.attempts + 1, locked_until: new Date(Date.now() + 120_000).toISOString() })
+      .eq("id", row.id).eq("attempts", row.attempts).is("processed_at", null).select("id").maybeSingle();
     if (!locked) continue;
     try {
       await handle(row);
       await db.from("outbox").update({ processed_at: new Date().toISOString(), last_error: null }).eq("id", row.id);
       done++;
     } catch (e) {
-      await db.from("outbox").update({ last_error: String(e).slice(0, 2000) }).eq("id", row.id);
+      await db.from("outbox").update({ last_error: String(e).slice(0, 2000), locked_until: null }).eq("id", row.id);
     }
   }
   return done;
