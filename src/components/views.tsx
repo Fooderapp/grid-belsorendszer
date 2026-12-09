@@ -1,4 +1,5 @@
 "use client";
+import { registerDiscordCommands } from "@/app/actions";
 import * as React from "react";
 import Link from "next/link";
 import { ChevronRight, Copy, Download, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -346,6 +347,11 @@ export function SettingsView() {
       </div>
       {leadUI && (
         <>
+          <div className="border-t px-6 py-4">
+            <div className="text-sm font-semibold">Discord parancsok</div>
+            <p className="mt-1 text-sm text-muted-foreground">A /pool, /sajat és /pontjaim parancsok felvétele a stúdió Discord szerverére. Elég egyszer lefuttatni, illetve ha a parancsok változnak.</p>
+            <Button className="mt-2" variant="outline" onClick={async () => { const r = await registerDiscordCommands(); toast(r.ok ? "Discord parancsok regisztrálva." : r.error); }}><RefreshCw />Parancsok regisztrálása</Button>
+          </div>
           <div className="border-t px-6 py-4">
             <div className="text-sm font-semibold">Kimenő webhookok</div>
             <p className="mt-1 text-sm text-muted-foreground">Minden eseményről (új task, elvállalás, jóváhagyás, extra pont, naptár…) JSON üzenet megy ide, például n8n-be. Aláírás: <code>X-Grid-Signature</code> (HMAC-SHA256 a titokkal).</p>

@@ -101,3 +101,30 @@ export async function removeAttachment(id: string, trashOnDrive: boolean): Promi
     return fail(e);
   }
 }
+
+// Perjeles parancsok (/pool, /sajat, /pontjaim) regisztrálása a stúdió Discord szerverén. Csak lead futtathatja.
+export async function registerDiscordCommands(): Promise<Result> {
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { ok: false, error: "Nem vagy bejelentkezve." };
+    const { data: me } = await supabase.from("profiles").select("role,status").eq("id", auth.user.id).single();
+    if (me?.role !== "lead" || me?.status !== "approved") return { ok: false, error: "Ehhez lead jogosultság kell." };
+    const { DISCORD_APPLICATION_ID: app, DISCORD_BOT_TOKEN: token, DISCORD_GUILD_ID: guild } = process.env;
+    if (!app || !token || !guild) return { ok: false, error: "Hiányzó Discord beállítás a szerveren." };
+    const commands = [
+      { name: "pool", description: "Szabad taskok listája" },
+      { name: "sajat", description: "A nálad lévő taskok" },
+      { name: "pontjaim", description: "Saját pontjaid és várható kifizetésed az aktív időszakban" },
+    ];
+    const res = await fetch(`https://discord.com/api/v10/applications/${app}/guilds/${guild}/commands`, {
+      method: "PUT",
+      headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(commands),
+    });
+    if (!res.ok) return { ok: false, error: `Discord hiba (${res.status}): ${(await res.text()).slice(0, 200)}` };
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
