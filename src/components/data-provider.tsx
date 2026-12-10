@@ -17,6 +17,7 @@ interface Store {
   attachments: Attachment[];
   periods: Period[];
   currentPeriodId: string | null;
+  maxActive: number;
   bonuses: Bonus[];
   events: CalendarEvent[];
   revenue: Record<string, number>;   // csak leadnek
@@ -53,6 +54,7 @@ export function DataProvider({ me, children }: { me: Profile; children: React.Re
   const [attachments, setAttachments] = React.useState<Attachment[]>([]);
   const [periods, setPeriods] = React.useState<Period[]>([]);
   const [currentPeriodId, setCurrent] = React.useState<string | null>(null);
+  const [maxActive, setMaxActive] = React.useState(2);
   const [bonuses, setBonuses] = React.useState<Bonus[]>([]);
   const [events, setEvents] = React.useState<CalendarEvent[]>([]);
   const [revenue, setRevenue] = React.useState<Record<string, number>>({});
@@ -75,7 +77,11 @@ export function DataProvider({ me, children }: { me: Profile; children: React.Re
       tasks: async () => setTasks(((await sb.from("tasks").select("*").order("created_at")).data || []) as Task[]),
       attachments: async () => setAttachments(((await sb.from("attachments").select("*").order("created_at")).data || []) as Attachment[]),
       periods: async () => setPeriods(((await sb.from("periods").select("*").order("created_at", { ascending: false })).data || []) as Period[]),
-      app_settings: async () => setCurrent(((await sb.from("app_settings").select("current_period_id").eq("id", 1).single()).data?.current_period_id as string) || null),
+      app_settings: async () => {
+        const d = (await sb.from("app_settings").select("current_period_id,max_active_per_editor").eq("id", 1).single()).data;
+        setCurrent((d?.current_period_id as string) || null);
+        setMaxActive(Number(d?.max_active_per_editor) || 2);
+      },
       bonuses: async () => setBonuses(((await sb.from("bonuses").select("*").order("created_at", { ascending: false })).data || []) as Bonus[]),
       calendar_events: async () => setEvents(((await sb.from("calendar_events").select("*").order("date")).data || []) as CalendarEvent[]),
       finance: async () => {
@@ -140,7 +146,7 @@ export function DataProvider({ me, children }: { me: Profile; children: React.Re
 
   const value: Store = {
     me, isLead, leadUI: isLead && !previewAs, viewer, previewAs, setPreviewAs,
-    profiles, tasks, attachments, periods, currentPeriodId, bonuses, events, revenue, leadPct,
+    profiles, tasks, attachments, periods, currentPeriodId, maxActive, bonuses, events, revenue, leadPct,
     periodSel, setPeriodSel, points, editorPool, loaded, nm,
     sheetTaskId, openTask, formTask, editTask, eventForm, editEvent, refresh,
   };

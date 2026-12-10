@@ -71,7 +71,6 @@ export function TaskRow({ t }: { t: Task }) {
   const n = t.status !== "done" ? dayDiff(t.deadline) : null;
   const late = n !== null && n < 0, soon = n !== null && n >= 0 && n <= 2;
   const attCount = attachments.filter((a) => a.task_id === t.id).length;
-  const brief = stripHtml(t.brief_html || "");
   return (
     <div
       role="button"
@@ -82,18 +81,17 @@ export function TaskRow({ t }: { t: Task }) {
       className={cn("relative grid cursor-pointer gap-x-4 gap-y-2 border-t py-4 pl-7 pr-6 outline-none hover:bg-white/[.04] focus-visible:bg-white/[.06] md:items-center", GRID)}
     >
       <span className={cn("absolute inset-y-0 left-0 w-1", STATUS_STYLE[t.status].dot)} />
-      <div className="flex min-w-0 items-start gap-4">
-        <CategoryIcon cat={t.category} className="mt-0.5" />
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1">
+          <CategoryIcon cat={t.category} />
+          <span className="micro text-center text-[9px] leading-tight text-white/60">{CATEGORY[t.category]?.label}</span>
+        </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display text-[15px] leading-tight [overflow-wrap:anywhere]">{t.title}</span>
             {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}
-          </div>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="micro text-white/60">{CATEGORY[t.category]?.label}</span>
             {attCount > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><Paperclip className="size-3" />{attCount}</span>}
           </div>
-          {brief && <div className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{brief}</div>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:contents">

@@ -20,8 +20,9 @@ export function useTaskActions() {
     if (previewAs) { toast.info("Editor előnézet: itt a gombok nem módosítanak semmit."); return; }
     const { error } = await fn();
     if (error) {
+      const lim = error.message.match(/claim_limit:(\d+)/);
       const key = Object.keys(MSG).find((k) => error.message.includes(k));
-      toast.error(key ? MSG[key] : "Nem sikerült: " + error.message);
+      toast.error(lim ? `Egyszerre legfeljebb ${lim[1]} taskod lehet folyamatban. Adj be egyet, mielőtt újat vállalsz.` : key ? MSG[key] : "Nem sikerült: " + error.message);
     } else toast.success(ok);
     refresh();
   }

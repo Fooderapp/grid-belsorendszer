@@ -277,6 +277,30 @@ function PeriodRow({ id, name, active, revenue, pool }: { id: string; name: stri
   );
 }
 
+/** Lead beállítás: egy ember egyszerre hány taskot birtokolhat. */
+function MaxActiveSetting() {
+  const { maxActive, refresh } = useStore();
+  const sb = supabaseBrowser();
+  const toast = useToast();
+  const [v, setV] = React.useState(String(maxActive));
+  React.useEffect(() => setV(String(maxActive)), [maxActive]);
+  return (
+    <Form className="flex flex-wrap items-end gap-3 border-t px-6 py-4" onSubmit={async () => {
+      const n = Math.min(50, Math.max(1, Math.round(Number(v) || 1)));
+      const { error } = await sb.from("app_settings").update({ max_active_per_editor: n }).eq("id", 1);
+      if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`Mentve: egy ember egyszerre legfeljebb ${n} taskot birtokolhat.`);
+      refresh();
+    }}>
+      <div className="grid gap-1">
+        <div className="text-sm font-semibold">Egyszerre birtokolható taskok</div>
+        <p className="text-sm text-muted-foreground">Ennyi elvállalt vagy ellenőrzésre váró taskja lehet egy embernek egyszerre. Ha eléri, újat csak egy beadása után vállalhat.</p>
+        <Label className="mt-1">Darab / fő<Input type="number" min={1} max={50} value={v} onChange={(e) => setV(e.target.value)} className="w-28 text-right num" /></Label>
+      </div>
+      <Button variant="outline" type="submit">Mentés</Button>
+    </Form>
+  );
+}
+
 export function SettingsView() {
   const { me, profiles, leadUI, refresh } = useStore();
   const sb = supabaseBrowser();
@@ -330,6 +354,7 @@ export function SettingsView() {
       </div>
       {leadUI && (
         <>
+          <MaxActiveSetting />
           <div className="border-t px-6 py-4">
             <div className="text-sm font-semibold">Discord parancsok</div>
             <p className="mt-1 text-sm text-muted-foreground">A /pool, /sajat és /pontjaim parancsok felvétele a stúdió Discord szerverére. Elég egyszer lefuttatni, illetve ha a parancsok változnak.</p>

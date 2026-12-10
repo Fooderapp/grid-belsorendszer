@@ -25,8 +25,10 @@ export async function POST(req: Request) {
     const [action, taskId] = String(body.data.custom_id).split(":");
     if (action === "claim") {
       if (me.role === "lead") return reply("Leadként nem vállalhatsz taskot.");
-      const { data } = await db.from("tasks").update({ status: "assigned", assignee: me.id, claimed_at: new Date().toISOString() })
+      const { data, error } = await db.from("tasks").update({ status: "assigned", assignee: me.id, claimed_at: new Date().toISOString() })
         .eq("id", taskId).eq("status", "open").is("assignee", null).select("number,title").maybeSingle();
+      const lim = error?.message.match(/claim_limit:(\d+)/);
+      if (lim) return reply(`Egyszerre legfeljebb ${lim[1]} taskod lehet folyamatban. Adj be egyet, mielőtt újat vállalsz.`);
       return reply(data ? `✅ A tiéd: **#${data.number} ${data.title}**` : "Valaki megelőzött, ez a task már foglalt.");
     }
     if (action === "submit") {
