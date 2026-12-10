@@ -52,7 +52,7 @@ export function Avatar({ id, size = "size-6 text-[10px]" }: { id: string; size?:
   );
 }
 
-const GRID = "md:grid-cols-[minmax(0,1fr)_140px_150px_110px_56px_auto]";
+const GRID = "md:grid-cols-[minmax(0,1fr)_96px_minmax(0,130px)_92px_52px_auto] md:gap-x-3";
 
 export function TaskTable({ tasks, empty }: { tasks: Task[]; empty: string }) {
   if (!tasks.length) return <div className="border-t px-6 py-14 text-center text-sm text-muted-foreground">{empty}</div>;
@@ -86,7 +86,7 @@ export function TaskRow({ t }: { t: Task }) {
         <NumBrush className="mt-0.5 shrink-0">{String(t.number).padStart(2, "0")}</NumBrush>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-[15px] leading-tight">{t.title}</span>
+            <span className="font-display text-[15px] leading-tight [overflow-wrap:anywhere]">{t.title}</span>
             {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}
           </div>
           <div className="mt-1 flex items-center gap-2">

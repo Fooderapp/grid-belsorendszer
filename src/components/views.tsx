@@ -33,7 +33,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <StatsCards />
-      <section className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <section className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
         <Card className="pb-2">{children}</Card>
         <PayoutCard />
       </section>

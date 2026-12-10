@@ -47,9 +47,9 @@ export function PayoutCard() {
   const lp = leadPct ?? 60;
   return (
     <Card className="xl:sticky xl:top-20">
-      <div className="flex items-start justify-between gap-3 px-6 pt-6">
-        <div><h2><Label>Editor kifizetés</Label></h2><p className="micro mt-3 text-white/60">Pontarányos elosztás</p></div>
-        <PeriodSelect />
+      <div className="grid gap-3 px-6 pt-7">
+        <h2><Label className="whitespace-nowrap">Editor kifizetés</Label></h2>
+        <div className="flex items-center justify-between gap-3"><p className="micro text-white/60">Pontarányos elosztás</p><PeriodSelect /></div>
       </div>
       <div className="mt-4"><Donut rows={rows} total={total} /></div>
       <div className="mt-4 px-6">
