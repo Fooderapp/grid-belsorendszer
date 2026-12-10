@@ -84,7 +84,7 @@ export function PayoutCard() {
 function Stat({ label, value, sub, icon: Icon, tone }: { label: string; value: React.ReactNode; sub: string; icon: React.ComponentType<{ className?: string }>; tone: string }) {
   return (
     <Card className="grid gap-1 px-6 py-5">
-      <div className="flex items-center justify-between gap-2"><span className="micro text-white/70">{label}</span><span className={cn("flex size-8 -skew-x-6 items-center justify-center rounded-sm", tone)}><Icon className="size-4 skew-x-6" /></span></div>
+      <div className="flex items-center justify-between gap-2"><span className="micro text-white/70">{label}</span><span className={cn("flex size-8 items-center justify-center rounded-sm", tone)}><Icon className="size-4" /></span></div>
       <div className="whitespace-nowrap font-display text-3xl leading-tight num sm:text-[34px]">{value}</div>
       <div className="truncate text-xs italic text-muted-foreground">{sub}</div>
     </Card>

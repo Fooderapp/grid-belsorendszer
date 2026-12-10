@@ -118,7 +118,7 @@ export function TeamView() {
   const ptsOf = (id: string) => tasks.filter((t) => t.assignee === id && t.status === "done").reduce((s, t) => s + t.points, 0) + bonuses.filter((b) => b.editor_id === id).reduce((s, b) => s + b.points, 0);
 
   function openBonus(id: string | null) {
-    if (!periods.length) return toast.info("Előbb indíts egy időszakot az Időszakok oldalon.");
+    if (!periods.length) return toast.info("A havi időszak még létrejön, próbáld újra egy perc múlva.");
     setForm({ editor: id || editors[0]?.id || "", points: "", period: currentPeriodId || periods[0].id, reason: "" });
     setBonusFor(id);
   }
@@ -222,11 +222,9 @@ export function TeamView() {
 }
 
 export function PeriodsView() {
-  const { periods, currentPeriodId, revenue, leadPct, leadUI, me, refresh, setPeriodSel } = useStore();
+  const { periods, currentPeriodId, revenue, leadPct, leadUI, refresh } = useStore();
   const sb = supabaseBrowser();
   const toast = useToast();
-  const [name, setName] = React.useState("");
-  const [rev, setRev] = React.useState("0");
   const [pct, setPct] = React.useState(String(leadPct ?? 60));
   const [pools, setPools] = React.useState<Record<string, number>>({});
   React.useEffect(() => setPct(String(leadPct ?? 60)), [leadPct]);
@@ -234,25 +232,11 @@ export function PeriodsView() {
     Promise.all(periods.map(async (p) => [p.id, Number((await sb.rpc("editor_pool", { p_period: p.id })).data || 0)] as const)).then((r) => setPools(Object.fromEntries(r)));
   }, [sb, periods, revenue, leadPct]);
 
-  async function start() {
-    const { data, error } = await sb.from("periods").insert({ name: name.trim(), created_by: me.id }).select("id").single();
-    if (error) return toast.error("Nem sikerült: " + error.message);
-    await sb.from("period_finance").upsert({ period_id: data.id, revenue: Math.max(0, Number(rev) || 0) });
-    await sb.from("app_settings").update({ current_period_id: data.id }).eq("id", 1);
-    setName(""); setRev("0"); setPeriodSel(data.id);
-    toast.success("Új időszak indult, ez lett az aktív.");
-    refresh();
-  }
   return (
     <Layout>
-      <CardHeader title="Időszakok" description={leadUI ? "Bevétel időszakonként, a lead/editor arány és a kifizetési kimutatás." : "Az editor keret időszakonként."} />
+      <CardHeader title="Időszakok" description={leadUI ? "Minden hónap automatikusan egy időszak. Itt adod meg a havi bevételt, az arányt, és innen tölthető le a kimutatás." : "Havi időszakok és az editor keret."} />
       {leadUI && (
         <>
-          <Form onSubmit={start} className="grid items-end gap-3 border-t bg-muted/40 px-6 py-4 sm:grid-cols-[1fr_160px_auto]">
-            <Label>Új időszak<Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="pl. 2027 január" /></Label>
-            <Label>Bevétel (Ft)<Input type="number" min={0} step={1000} value={rev} onChange={(e) => setRev(e.target.value)} className="text-right num" /></Label>
-            <Button variant="blue" type="submit">Indítás</Button>
-          </Form>
           <Form onSubmit={async () => { const v = Math.min(100, Math.max(0, Math.round(Number(pct)))); const { error } = await sb.from("finance_settings").update({ lead_pct: v }).eq("id", 1); if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`Arány mentve: ${v}% lead / ${100 - v}% editor.`); refresh(); }}
             className="flex flex-wrap items-end gap-3 border-t px-6 py-4">
             <Label>Leadek része (%)<Input type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} className="w-28 text-right num" /></Label>
@@ -261,7 +245,7 @@ export function PeriodsView() {
           </Form>
         </>
       )}
-      {!periods.length && <div className="border-t px-6 py-14 text-center text-sm text-muted-foreground">Még nincs időszak. Egy lead indítson egyet a bevétellel.</div>}
+      {!periods.length && <div className="border-t px-6 py-14 text-center text-sm text-muted-foreground">A folyó hónap időszaka hamarosan létrejön.</div>}
       {periods.map((p) => <PeriodRow key={p.id} id={p.id} name={p.name} active={p.id === currentPeriodId} revenue={revenue[p.id]} pool={pools[p.id] || 0} />)}
     </Layout>
   );
@@ -276,7 +260,7 @@ function PeriodRow({ id, name, active, revenue, pool }: { id: string; name: stri
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
       <div>
-        <div className="flex items-center gap-2 font-medium">{name}{active && <Badge className="border-transparent bg-primary text-primary-foreground">Aktív</Badge>}</div>
+        <div className="flex items-center gap-3 font-display text-base">{name}{active && <BrushBadge tone="lime">Folyó hónap</BrushBadge>}</div>
         <div className="text-sm text-muted-foreground num">{leadUI && revenue !== undefined ? `Bevétel ${huf(revenue)} · ` : ""}Editor keret {huf(pool)}</div>
       </div>
       {leadUI && (
@@ -285,7 +269,6 @@ function PeriodRow({ id, name, active, revenue, pool }: { id: string; name: stri
             <Input type="number" min={0} step={1000} value={v} onChange={(e) => setV(e.target.value)} className="w-36 text-right num" aria-label="Bevétel Ft" />
             <Button variant="outline" size="sm" type="submit">Mentés</Button>
           </Form>
-          {!active && <Button variant="ghost" size="sm" onClick={async () => { const { error } = await sb.from("app_settings").update({ current_period_id: id }).eq("id", 1); if (error) toast.error("Nem sikerült: " + error.message); else toast.success(`${name} lett az aktív időszak.`); refresh(); }}>Aktívvá tesz</Button>}
           <Button asChild variant="ghost" size="sm"><a href={`/api/export/payout?period=${id}`} onClick={() => toast.info("A CSV letöltése elindult.")}><Download />CSV</a></Button>
           <Button asChild variant="ghost" size="sm"><Link href={`/periods/${id}/report`}><FileText />Kimutatás</Link></Button>
         </div>

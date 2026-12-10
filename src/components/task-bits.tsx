@@ -4,7 +4,7 @@ import { Box, Check, Code, MoreHorizontal, Paintbrush, Paperclip } from "lucide-
 import { useStore } from "./data-provider";
 import { useTaskActions } from "./use-task-actions";
 import { Badge } from "./ui/badge";
-import { BrushBadge, NumBrush } from "./ui/brand";
+import { BrushBadge } from "./ui/brand";
 import { Button } from "./ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTrigger } from "./ui/dropdown";
 import { cn, dayDiff, initials, relDeadline, stripHtml } from "@/lib/utils";
@@ -28,8 +28,8 @@ const CAT_STYLE = {
 export function CategoryIcon({ cat, className }: { cat: Task["category"]; className?: string }) {
   const c = CAT_STYLE[cat] || CAT_STYLE.design;
   return (
-    <span title={CATEGORY[cat]?.label} className={cn("flex size-9 shrink-0 -skew-x-6 items-center justify-center rounded-sm", c.cls, className)}>
-      <c.Icon className="size-4 skew-x-6" />
+    <span title={CATEGORY[cat]?.label} className={cn("flex size-9 shrink-0 items-center justify-center rounded-sm", c.cls, className)}>
+      <c.Icon className="size-4" />
     </span>
   );
 }
@@ -83,14 +83,13 @@ export function TaskRow({ t }: { t: Task }) {
     >
       <span className={cn("absolute inset-y-0 left-0 w-1", STATUS_STYLE[t.status].dot)} />
       <div className="flex min-w-0 items-start gap-4">
-        <NumBrush className="mt-0.5 shrink-0">{String(t.number).padStart(2, "0")}</NumBrush>
+        <CategoryIcon cat={t.category} className="mt-0.5" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display text-[15px] leading-tight [overflow-wrap:anywhere]">{t.title}</span>
             {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}
           </div>
           <div className="mt-1 flex items-center gap-2">
-            <CategoryIcon cat={t.category} className="size-5 [&_svg]:size-3" />
             <span className="micro text-white/60">{CATEGORY[t.category]?.label}</span>
             {attCount > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><Paperclip className="size-3" />{attCount}</span>}
           </div>

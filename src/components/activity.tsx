@@ -32,7 +32,12 @@ const EVENT: Record<string, { icon: React.ElementType; cls: string; text: (who: 
 export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (n: number) => void }) {
   const sb = supabaseBrowser();
   const toast = useToast();
-  const { profiles, me, nm, previewAs } = useStore();
+  const { profiles, me, nm, previewAs, tasks, isLead, viewer } = useStore();
+  const task = tasks.find((x) => x.id === taskId);
+  // szabad taskhoz csak lead írhat; elvállalás után a gazdája és a leadek
+  const canComment = previewAs
+    ? !!task && task.assignee === viewer && (task.status === "assigned" || task.status === "review")
+    : isLead || (!!task && task.assignee === me.id && (task.status === "assigned" || task.status === "review"));
   const [items, setItems] = React.useState<TaskActivity[] | null>(null);
   const [text, setText] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -124,7 +129,12 @@ export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (
         })}
       </ol>
       <div ref={endRef} />
-      <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 py-3 backdrop-blur">
+      {!canComment && (
+        <p className="-mx-6 border-t px-6 py-3 text-xs italic text-muted-foreground">
+          {task?.status === "open" ? "A szabad taskhoz csak a leadek írhatnak. Ha elvállalod, te is hozzászólhatsz." : "Ehhez a taskhoz csak a gazdája és a leadek írhatnak."}
+        </p>
+      )}
+      {canComment && <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 py-3 backdrop-blur">
         <Textarea rows={2} value={text} maxLength={2000} placeholder="Írj hozzászólást… (Ctrl+Enter a küldéshez)"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
@@ -132,7 +142,7 @@ export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (
           <span className="text-xs text-muted-foreground">A Discord szálban is megjelenik, onnan írt üzenetek kb. 1 percen belül érkeznek ide.</span>
           <Button variant="lime" size="sm" onClick={send} loading={sending} disabled={!text.trim()}><Send />Küldés</Button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
