@@ -7,6 +7,7 @@ import { useStore } from "./data-provider";
 import { Button } from "./ui/button";
 import { Select } from "./ui/input";
 import { Avatar } from "./task-bits";
+import { GridLogo } from "./ui/brand";
 import { TaskSheet } from "./task-sheet";
 import { TaskForm } from "./task-form";
 import { EventForm } from "./calendar";
@@ -48,8 +49,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const c = "count" in n ? counts[n.count] : 0;
     return (
       <Link key={n.href} href={n.href} data-active={active}
-        className="flex h-8 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium">
-        <n.icon className="size-4" /><span className="flex-1">{n.label}</span>{c > 0 && <span className="text-xs text-muted-foreground num">{c}</span>}
+        className="group relative flex h-9 items-center gap-2.5 rounded-sm px-3 text-[13px] text-white/70 outline-none hover:bg-white/[.05] hover:text-white focus-visible:ring-2 focus-visible:ring-lime/70 data-[active=true]:bg-white/[.07] data-[active=true]:text-white">
+        <span className="absolute inset-y-1.5 left-0 w-[3px] bg-lime opacity-0 group-data-[active=true]:opacity-100" />
+        <n.icon className="size-4 group-data-[active=true]:text-lime" /><span className="flex-1 font-medium">{n.label}</span>{c > 0 && <span className="font-display text-xs text-lime num">{c}</span>}
       </Link>
     );
   };
@@ -58,44 +60,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SearchCtx.Provider value={q}>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
-          <div className="flex h-14 items-center gap-2 border-b px-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/grid-icon.svg" alt="Grid Project logó" className="h-9 w-auto" />
-            <div className="text-sm font-semibold leading-tight">Grid Project</div>
+          <div className="flex h-16 items-center gap-2 border-b px-4">
+            <GridLogo />
+            <div className="font-display text-[13px] leading-tight text-white/90">Grid<br /><span className="text-lime">Project</span></div>
           </div>
           <nav className="flex-1 overflow-y-auto p-2">
-            <div className="flex h-8 items-center px-2 text-xs font-medium text-muted-foreground">Taskok</div>
+            <div className="micro flex h-8 items-center px-3 text-white/40">Taskok</div>
             <div className="grid gap-1">{NAV_TASKS.map(navItem)}</div>
-            <div className="mt-3 flex h-8 items-center px-2 text-xs font-medium text-muted-foreground">Studio</div>
+            <div className="micro mt-4 flex h-8 items-center px-3 text-white/40">Studio</div>
             <div className="grid gap-1">{NAV_STUDIO.map(navItem)}</div>
           </nav>
           <div className="flex items-center gap-2 border-t p-3 text-sm">
             <Avatar id={viewer} size="size-8 text-xs" />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate font-medium">{profiles[viewer]?.display_name || me.display_name}</div>
-              <div className="text-xs text-muted-foreground">{leadUI ? "Lead" : "Editor"}{previewAs ? " · előnézet" : ""}</div>
+              <div className="micro mt-0.5 text-lime/80">{leadUI ? "Lead" : "Editor"}{previewAs ? " · előnézet" : ""}</div>
             </div>
             <Button variant="ghost" size="icon" aria-label="Kijelentkezés" onClick={async () => { await supabaseBrowser().auth.signOut(); location.href = "/login"; }}><LogOut /></Button>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+          <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
             <div className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2 lg:px-6">
               <div className="flex shrink-0 items-center gap-2 md:hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/grid-icon.svg" alt="Grid Project logó" className="h-8 w-auto" /><span className="text-sm font-semibold">Grid Project</span>
+                <GridLogo className="h-9 w-24" />
               </div>
               <nav className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-                <span className="hidden md:inline">Grid Project</span><span className="hidden md:inline">/</span>
-                <span className="truncate font-medium text-foreground">{current.label}</span>
+                <span className="micro hidden text-white/40 md:inline">Grid Project</span><span className="hidden h-3 w-px bg-white/30 md:inline-block" />
+                <span className="truncate font-display text-base text-white">{current.label}</span>
               </nav>
               <div className="ml-auto flex items-center gap-2">
                 {isLead && (
                   <div className="flex items-center gap-2">
-                    <div className="inline-flex h-9 items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
-                      <button onClick={() => setPreviewAs(null)} className={cn("inline-flex h-full items-center rounded-md px-3 text-sm font-medium", !previewAs && "bg-background text-foreground shadow-sm")}>Lead</button>
-                      <button onClick={() => setPreviewAs(previewAs || editors[0]?.id || "__new")} className={cn("inline-flex h-full items-center gap-1 rounded-md px-3 text-sm font-medium", previewAs && "bg-background text-foreground shadow-sm")}><Eye className="size-3.5" />Editor nézet</button>
+                    <div className="inline-flex h-9 items-center rounded-sm border border-white/15 p-[3px] text-white/60">
+                      <button onClick={() => setPreviewAs(null)} className={cn("micro inline-flex h-full items-center rounded-[2px] px-3", !previewAs && "bg-lime text-ink")}>Lead</button>
+                      <button onClick={() => setPreviewAs(previewAs || editors[0]?.id || "__new")} className={cn("micro inline-flex h-full items-center gap-1 rounded-[2px] px-3", previewAs && "bg-lime text-ink")}><Eye className="size-3.5" />Editor nézet</button>
                     </div>
                     {previewAs && (
                       <Select aria-label="Kinek a szemével" value={previewAs} onChange={(e) => setPreviewAs(e.target.value)} className="max-w-[160px]">
@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
                 <div className="relative hidden sm:block">
                   <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Keresés…" className="h-9 w-56 rounded-md border border-input bg-transparent pl-8 pr-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Keresés…" className="h-9 w-56 rounded-sm border border-input bg-white/[.04] pl-8 pr-3 text-base outline-none placeholder:italic focus-visible:border-lime focus-visible:ring-2 focus-visible:ring-lime/30 md:text-sm" />
                 </div>
                 {leadUI && (
                   <Button variant="blue" onClick={() => (path.startsWith("/calendar") ? editEvent({ event: null }) : editTask(null))}>
@@ -117,16 +117,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="overflow-x-auto px-4 pb-3 md:hidden">
-              <div className="inline-flex h-10 w-max items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
+              <div className="inline-flex h-10 w-max items-center rounded-sm border border-white/15 p-[3px] text-white/60">
                 {ALL.map((n) => (
-                  <Link key={n.href} href={n.href} className={cn("inline-flex h-full items-center whitespace-nowrap rounded-md px-3 text-sm font-medium", n === current && "bg-background text-foreground shadow-sm")}>{n.label}</Link>
+                  <Link key={n.href} href={n.href} className={cn("micro inline-flex h-full items-center whitespace-nowrap rounded-[2px] px-3", n === current && "bg-lime text-ink")}>{n.label}</Link>
                 ))}
               </div>
             </div>
           </header>
           {previewAs && (
             <div className="px-4 pt-4 lg:px-6">
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
+              <div className="flex flex-wrap items-center gap-3 rounded-sm border border-purple/60 bg-purple/15 px-4 py-3 text-sm">
                 <Eye className="size-4" />
                 <span className="min-w-[200px] flex-1"><b>Editor nézet</b> · így látja a rendszert <b>{previewAs === "__new" ? "egy új editor" : profiles[previewAs]?.display_name}</b>. Csak előnézet, a gombok nem módosítanak.</span>
                 <Button variant="outline" size="sm" onClick={() => setPreviewAs(null)}>Vissza a lead nézethez</Button>

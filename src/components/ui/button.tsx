@@ -5,23 +5,25 @@ import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
+// GRID/CTA: ecsetsávos, Saira Black Italic gombok (lila és lime), mellettük visszafogott outline/ghost
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-lime/70 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
-        outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90",
-        blue: "bg-blue-600 text-white shadow-xs hover:bg-blue-700",
-        violet: "bg-violet-600 text-white shadow-xs hover:bg-violet-700",
-        green: "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700",
+        default: "brush brush-cta-purple font-display text-white tracking-wide",
+        blue: "brush brush-cta-purple font-display text-white tracking-wide",
+        violet: "brush brush-cta-purple font-display text-white tracking-wide",
+        lime: "brush brush-cta-lime font-display text-ink tracking-wide",
+        green: "brush brush-cta-lime font-display text-ink tracking-wide",
+        outline: "border border-white/20 bg-transparent micro hover:border-lime hover:text-lime",
+        secondary: "bg-white/8 text-white hover:bg-white/12",
+        ghost: "text-white/80 hover:bg-white/8 hover:text-white",
+        destructive: "bg-destructive font-display text-white hover:bg-destructive/90",
       },
       size: {
-        default: "h-9 px-4 max-sm:h-10",
-        sm: "h-8 px-3 max-sm:h-10",
+        default: "h-9 px-5 max-sm:h-10",
+        sm: "h-8 px-3.5 text-[13px] max-sm:h-10",
         icon: "size-8 max-sm:size-10",
       },
     },

@@ -74,7 +74,7 @@ export function AttachmentList({ taskId }: { taskId: string }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={a.preview_url} alt="" className="size-10 rounded-md border object-cover" />
           ) : (
-            <span className={cn("flex size-10 items-center justify-center rounded-md", a.kind === "link" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
+            <span className={cn("flex size-10 items-center justify-center rounded-md", a.kind === "link" ? "bg-lime/15 text-lime" : "bg-white/8 text-white/70")}>
               {a.kind === "link" ? <Link2 className="size-4" /> : <FileIcon className="size-4" />}
             </span>
           )}
@@ -93,7 +93,7 @@ export function AttachmentList({ taskId }: { taskId: string }) {
       {uploads.map((u) => (
         <div key={u.name} className="rounded-lg border px-3 py-2 text-sm">
           <div className="flex justify-between"><span className="truncate">{u.name}</span><span className="num text-muted-foreground">{Math.round(u.p * 100)}%</span></div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-blue-600 transition-[width]" style={{ width: `${u.p * 100}%` }} /></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-lime transition-[width]" style={{ width: `${u.p * 100}%` }} /></div>
         </div>
       ))}
       {leadUI && (
@@ -102,7 +102,7 @@ export function AttachmentList({ taskId }: { taskId: string }) {
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles([...e.dataTransfer.files]); }}
-            className={cn("flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-5 text-center text-sm text-muted-foreground hover:bg-muted/50", drag && "border-blue-400 bg-blue-50 dark:bg-blue-500/10")}
+            className={cn("flex cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border-2 border-dashed border-white/20 px-4 py-5 text-center text-sm text-muted-foreground hover:bg-muted/50", drag && "border-lime bg-lime/10")}
           >
             <Upload className="size-5" />
             <span><b className="text-foreground">Húzd ide a fájlokat</b> vagy kattints a tallózáshoz</span>

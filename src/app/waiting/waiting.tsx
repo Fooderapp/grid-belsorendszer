@@ -20,7 +20,7 @@ export function Waiting({ me }: { me: Profile }) {
   return (
     <main className="grid min-h-screen place-items-center bg-muted/40 p-4">
       <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-sm">
-        {rejected ? <XCircle className="mx-auto size-12 text-red-500" /> : <Clock className="mx-auto size-12 text-blue-600" />}
+        {rejected ? <XCircle className="mx-auto size-12 text-red-500" /> : <Clock className="mx-auto size-12 text-lime" />}
         <h1 className="mt-4 text-xl font-semibold">{rejected ? "A jelentkezésed nem lett jóváhagyva" : "Köszönjük, a jelentkezésed megérkezett!"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {rejected

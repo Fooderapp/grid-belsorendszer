@@ -78,11 +78,11 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
 };
 
 export const EVENT_CATEGORY: Record<EventCategory, { label: string; color: string }> = {
-  milestone: { label: "Milestone", color: "#8b5cf6" },
-  playtest: { label: "Playtest", color: "#10b981" },
-  meeting: { label: "Meeting", color: "#3b82f6" },
-  release: { label: "Leadás / Release", color: "#f43f5e" },
-  other: { label: "Egyéb", color: "#64748b" },
+  milestone: { label: "Milestone", color: "#6815ec" },
+  playtest: { label: "Playtest", color: "#b0f700" },
+  meeting: { label: "Meeting", color: "#ffffff" },
+  release: { label: "Leadás / Release", color: "#ff4d4f" },
+  other: { label: "Egyéb", color: "#9aa0a6" },
 };
 
 export interface TaskActivity {

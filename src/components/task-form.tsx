@@ -56,7 +56,7 @@ export function TaskForm() {
               {(Object.keys(CATEGORY) as TaskCategory[]).map((k) => {
                 const S = CAT_PICK_STYLE[k];
                 return (
-                  <label key={k} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-md border px-2 py-3 text-center text-xs font-medium hover:bg-accent", cat === k && "border-blue-500 bg-blue-50 dark:bg-blue-500/15")}>
+                  <label key={k} className={cn("flex cursor-pointer flex-col items-center gap-1.5 rounded-md border px-2 py-3 text-center text-xs font-medium hover:bg-accent", cat === k && "border-lime bg-lime/10")}>
                     <input type="radio" name="cat" value={k} checked={cat === k} onChange={() => setCat(k)} className="sr-only" />
                     <span className={cn("flex size-8 items-center justify-center rounded-lg", S.cls)}><S.Icon className="size-4" /></span>
                     {CATEGORY[k].label}

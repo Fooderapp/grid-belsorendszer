@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+// GRID/Heading: Saira Black Italic, saját szerverről (fontsource)
+import "@fontsource/saira/800-italic.css";
+import "@fontsource/saira/900-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,15 +12,12 @@ export const metadata: Metadata = {
   icons: { icon: "/grid-icon.svg" },
   manifest: "/manifest.webmanifest",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#6815EC" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1f181a" };
 
-// Sötét mód a rendszer beállítása szerint, villanás nélkül
-const themeScript = `(function(){var m=window.matchMedia('(prefers-color-scheme: dark)');function a(){document.documentElement.classList.toggle('dark',m.matches)}a();m.addEventListener('change',a)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hu" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+    <html lang="hu" className={`dark ${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body className="font-sans text-sm">{children}</body>
     </html>
   );

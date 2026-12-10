@@ -3,10 +3,12 @@ import * as React from "react";
 import { CheckCircle2, Clock, Coins, Inbox } from "lucide-react";
 import { useStore } from "./data-provider";
 import { Card } from "./ui/card";
+import { BrushBadge, Label } from "./ui/brand";
 import { Select } from "./ui/input";
 import { cn, huf, dayDiff } from "@/lib/utils";
 
-const CHART = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#06b6d4", "#f97316", "#84cc16"];
+// GRID paletta: lime, lila, fehér és ezek árnyalatai
+const CHART = ["#b0f700", "#6815ec", "#ffffff", "#8b4dff", "#d4ff5c", "#4a0fb0", "#9aa0a6", "#c9a6ff"];
 
 export function PeriodSelect() {
   const { periods, periodSel, setPeriodSel } = useStore();
@@ -31,8 +33,8 @@ function Donut({ rows, total }: { rows: { id: string; v: number }[]; total: numb
         a = b;
         return <path key={id} d={`M${x1} ${y1}A${R} ${R} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${L} 0 ${x4} ${y4}Z`} fill={CHART[i % CHART.length]} stroke="var(--card)" strokeWidth={2} />;
       })}
-      <text x={cx} y={cy - 2} textAnchor="middle" fill="var(--foreground)" fontWeight={600} fontSize={26}>{total}</text>
-      <text x={cx} y={cy + 18} textAnchor="middle" fill="var(--muted-foreground)" fontSize={12}>pont</text>
+      <text x={cx} y={cy - 2} textAnchor="middle" fill="var(--foreground)" fontWeight={900} fontStyle="italic" fontFamily="var(--font-display)" fontSize={30}>{total}</text>
+      <text x={cx} y={cy + 20} textAnchor="middle" fill="var(--muted-foreground)" fontSize={11} fontWeight={700} letterSpacing="0.14em">PONT</text>
     </svg>
   );
 }
@@ -46,21 +48,21 @@ export function PayoutCard() {
   return (
     <Card className="xl:sticky xl:top-20">
       <div className="flex items-start justify-between gap-3 px-6 pt-6">
-        <div><h2 className="text-base font-semibold leading-none">Editor kifizetés</h2><p className="mt-1.5 text-sm text-muted-foreground">Pontarányos elosztás</p></div>
+        <div><h2><Label>Editor kifizetés</Label></h2><p className="micro mt-3 text-white/60">Pontarányos elosztás</p></div>
         <PeriodSelect />
       </div>
       <div className="mt-4"><Donut rows={rows} total={total} /></div>
       <div className="mt-4 px-6">
         {leadUI ? (
           <>
-            <div className="flex justify-between text-sm"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-full bg-amber-400" />Leadek {lp}%</span><span className="num">{huf((rev * lp) / 100)}</span></div>
-            <div className="mt-1 flex justify-between text-sm"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-full bg-blue-600" />Editorok {100 - lp}%</span><span className="font-semibold num">{huf(editorPool)}</span></div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-amber-400/40"><div className="h-full rounded-full bg-blue-600" style={{ width: `${100 - lp}%` }} /></div>
+            <div className="flex justify-between text-sm"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-full bg-white" />Leadek {lp}%</span><span className="num">{huf((rev * lp) / 100)}</span></div>
+            <div className="mt-1 flex justify-between text-sm"><span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-full bg-lime" />Editorok {100 - lp}%</span><span className="font-display text-lime num">{huf(editorPool)}</span></div>
+            <div className="mt-3 h-2 -skew-x-12 overflow-hidden rounded-sm bg-white/25"><div className="h-full bg-lime" style={{ width: `${100 - lp}%` }} /></div>
           </>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2.5 dark:bg-blue-500/15">
-            <span className="inline-flex items-center gap-1.5 text-sm text-blue-800 dark:text-blue-200"><span className="size-2 rounded-full bg-blue-600" />Editor keret</span>
-            <span className="font-semibold text-blue-900 num dark:text-blue-100">{huf(editorPool)}</span>
+          <div className="flex items-center justify-between gap-2 rounded-sm border border-lime/30 bg-lime/10 px-3 py-2.5">
+            <span className="micro inline-flex items-center gap-1.5 text-white/80"><span className="size-2 rounded-full bg-lime" />Editor keret</span>
+            <span className="font-display text-lg text-lime num">{huf(editorPool)}</span>
           </div>
         )}
       </div>
@@ -74,22 +76,21 @@ export function PayoutCard() {
           </li>
         ))}
       </ul>
-      <p className="border-t px-6 pb-6 pt-2 text-xs text-muted-foreground">A pont a lead jóváhagyásakor számít, a jóváhagyáskor aktív időszakhoz.</p>
+      <p className="border-t px-6 pb-6 pt-2 text-xs italic text-muted-foreground">A pont a lead jóváhagyásakor számít, a jóváhagyáskor aktív időszakhoz.</p>
     </Card>
   );
 }
 
 function Stat({ label, value, sub, icon: Icon, tone }: { label: string; value: React.ReactNode; sub: string; icon: React.ComponentType<{ className?: string }>; tone: string }) {
   return (
-    <Card className="grid gap-1 px-5 py-4">
-      <div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{label}</span><span className={cn("flex size-8 items-center justify-center rounded-lg", tone)}><Icon className="size-4" /></span></div>
-      <div className="whitespace-nowrap text-2xl font-semibold leading-tight num sm:text-[28px]">{value}</div>
-      <div className="truncate text-xs text-muted-foreground">{sub}</div>
+    <Card className="grid gap-1 px-6 py-5">
+      <div className="flex items-center justify-between gap-2"><span className="micro text-white/70">{label}</span><span className={cn("flex size-8 -skew-x-6 items-center justify-center rounded-sm", tone)}><Icon className="size-4 skew-x-6" /></span></div>
+      <div className="whitespace-nowrap font-display text-3xl leading-tight num sm:text-[34px]">{value}</div>
+      <div className="truncate text-xs italic text-muted-foreground">{sub}</div>
     </Card>
   );
 }
-const tB = "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300", tA = "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
-  tG = "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", tV = "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300";
+const tB = "bg-lime text-ink", tA = "bg-white text-ink", tG = "bg-lime/15 text-lime ring-1 ring-lime/40", tV = "bg-purple text-white";
 
 /** Lead: négy összesítő kártya felül. Editornak nem jelenik meg. */
 export function StatsCards() {
@@ -128,10 +129,10 @@ export function MySummary() {
       </div>
       {myB.length > 0 && (
         <Card>
-          <div className="px-6 pb-3 pt-5 text-sm font-semibold">Extra pontjaim ebben az időszakban</div>
+          <div className="px-6 pb-3 pt-6"><Label>Extra pontjaim</Label></div>
           {myB.map((b) => (
             <div key={b.id} className="flex items-center gap-3 border-t px-6 py-3 text-sm">
-              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 num dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">+{b.points} p</span>
+              <BrushBadge tone="lime" className="num">+{b.points} p</BrushBadge>
               <span className="flex-1 truncate">{b.reason}</span>
             </div>
           ))}

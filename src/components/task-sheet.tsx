@@ -2,6 +2,7 @@
 import * as React from "react";
 import { MessageSquare, Paperclip, X } from "lucide-react";
 import { ActivityPanel } from "./activity";
+import { Label, NewsMeta } from "./ui/brand";
 import { useStore } from "./data-provider";
 import { Dialog, SheetContent } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -29,17 +30,17 @@ export function TaskSheet() {
           <div className="sticky top-0 z-10 flex items-start gap-3 border-b bg-background/95 px-6 py-4 backdrop-blur">
             <CategoryIcon cat={t.category} />
             <div className="min-w-0 flex-1">
-              <div className="text-xs text-muted-foreground">#{t.number} · {CATEGORY[t.category]?.label}</div>
-              <h2 className="text-lg font-semibold leading-snug">{t.title}</h2>
+              <NewsMeta items={[`#${t.number}`, CATEGORY[t.category]?.label, t.deadline]} />
+              <h2 className="font-display text-xl leading-tight">{t.title}</h2>
             </div>
             <Button variant="ghost" size="icon" aria-label="Bezárás" onClick={() => openTask(null)}><X /></Button>
           </div>
           <div role="tablist" className="flex gap-1 border-b px-6">
             {([["details", "Részletek"], ["activity", "Aktivitás"]] as const).map(([k, l]) => (
               <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-                className={cn("-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium", tab === k ? "border-blue-600 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                className={cn("micro -mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-3", tab === k ? "border-lime text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {k === "activity" && <MessageSquare className="size-4" />}{l}
-                {k === "activity" && comments > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold text-white num">{comments}</span>}
+                {k === "activity" && comments > 0 && <span className="-skew-x-6 bg-lime px-1.5 font-display text-[10px] text-ink num">{comments}</span>}
               </button>
             ))}
           </div>
@@ -47,12 +48,12 @@ export function TaskSheet() {
             <ActivityPanel taskId={t.id} onCount={setComments} />
           </div>
           <div className={cn("grid gap-6 px-6 py-5", tab !== "details" && "hidden")}>
-            <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
+            <div className="hud grid grid-cols-2 gap-4 rounded-sm border bg-white/[.03] p-5">
               <Meta label="Státusz"><StatusBadge status={t.status} /> {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}</Meta>
-              <Meta label="Pont"><span className="font-semibold num">{t.points}</span></Meta>
+              <Meta label="Pont"><span className="font-display text-xl text-lime num">{t.points}</span></Meta>
               <Meta label="Határidő">
                 <span className="num">{t.deadline || "—"}</span>
-                {t.status !== "done" && t.deadline && <span className={cn("text-xs", late ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}> · {relDeadline(t.deadline)}</span>}
+                {t.status !== "done" && t.deadline && <span className={cn("text-xs", late ? "text-red-400" : "text-muted-foreground")}> · {relDeadline(t.deadline)}</span>}
               </Meta>
               <Meta label="Felelős">
                 {t.assignee ? <span className="inline-flex items-center gap-2"><Avatar id={t.assignee} />{nm(t.assignee)}</span> : <span className="text-muted-foreground">Szabad</span>}
@@ -65,7 +66,7 @@ export function TaskSheet() {
               {leadUI && t.status !== "done" && <Button variant="outline" onClick={() => { openTask(null); editTask(t); }}>Szerkesztés</Button>}
             </div>
             <section>
-              <h3 className="mb-2 text-sm font-semibold">Brief</h3>
+              <h3 className="mb-3"><Label className="text-base">Brief</Label></h3>
               {t.brief_html ? (
                 // a brief mentéskor szerveroldalon szanitizálva van (sanitize-html)
                 <div className="brief text-sm" dangerouslySetInnerHTML={{ __html: t.brief_html }} />
@@ -74,7 +75,7 @@ export function TaskSheet() {
               )}
             </section>
             <section className="grid gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />Csatolmányok <span className="font-normal text-muted-foreground num">{attCount}</span></h3>
+              <h3 className="flex items-center gap-2"><Label className="text-base">Csatolmányok</Label><span className="font-display text-lime num">{attCount}</span></h3>
               <AttachmentList taskId={t.id} />
             </section>
           </div>
@@ -85,5 +86,5 @@ export function TaskSheet() {
 }
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="grid gap-1"><div className="text-xs text-muted-foreground">{label}</div><div className="text-sm">{children}</div></div>;
+  return <div className="grid gap-1"><div className="micro text-white/50">{label}</div><div className="text-sm">{children}</div></div>;
 }

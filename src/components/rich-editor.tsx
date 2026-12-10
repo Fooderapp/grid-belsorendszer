@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 function Tool({ on, active, label, children }: { on: () => void; active?: boolean; label: string; children: React.ReactNode }) {
   return (
     <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={on} aria-label={label} title={label}
-      className={cn("inline-flex size-8 items-center justify-center rounded-md hover:bg-accent [&_svg]:size-4", active && "bg-accent text-blue-600")}>
+      className={cn("inline-flex size-8 items-center justify-center rounded-md hover:bg-accent [&_svg]:size-4", active && "bg-accent text-lime")}>
       {children}
     </button>
   );

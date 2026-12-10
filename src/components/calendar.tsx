@@ -15,11 +15,11 @@ import { cn, dayDiff, todayStr } from "@/lib/utils";
 const WD = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 const ds = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const EV_CHIP: Record<EventCategory, string> = {
-  milestone: "bg-violet-50 text-violet-800 border-violet-500 dark:bg-violet-500/15 dark:text-violet-200",
-  playtest: "bg-emerald-50 text-emerald-800 border-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-200",
-  meeting: "bg-blue-50 text-blue-800 border-blue-500 dark:bg-blue-500/15 dark:text-blue-200",
-  release: "bg-rose-50 text-rose-800 border-rose-500 dark:bg-rose-500/15 dark:text-rose-200",
-  other: "bg-slate-100 text-slate-700 border-slate-400 dark:bg-slate-500/20 dark:text-slate-200",
+  milestone: "bg-purple/25 text-white border-purple",
+  playtest: "bg-lime/15 text-lime border-lime",
+  meeting: "bg-white/10 text-white border-white/70",
+  release: "bg-red-500/15 text-red-200 border-red-500",
+  other: "bg-white/5 text-white/70 border-white/30",
 };
 
 function useCalState() {
@@ -80,8 +80,8 @@ export function CalendarGrid({ cal }: { cal: CalState }) {
             return (
               <button key={k} type="button" aria-label={k}
                 onClick={() => (sel === k && leadUI ? editEvent({ event: null, date: k }) : setSel(k))}
-                className={cn("flex min-h-20 flex-col border-l border-t p-1 text-left align-top outline-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-28 sm:p-1.5", i % 7 === 0 && "border-l-0", !inM && "bg-muted/40 text-muted-foreground", k === sel && "bg-blue-50/70 dark:bg-blue-500/10")}>
-                <span className={cn("inline-flex size-6 items-center justify-center rounded-md text-xs num", k === td && "bg-blue-600 font-semibold text-white")}>{d.getDate()}</span>
+                className={cn("flex min-h-20 flex-col border-l border-t p-1 text-left align-top outline-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-28 sm:p-1.5", i % 7 === 0 && "border-l-0", !inM && "bg-muted/40 text-muted-foreground", k === sel && "bg-lime/[.07]")}>
+                <span className={cn("inline-flex size-6 items-center justify-center rounded-md text-xs num", k === td && "-skew-x-6 bg-lime font-display text-ink")}>{d.getDate()}</span>
                 <div className="mt-0.5 grid w-full gap-0.5">
                   {items.slice(0, 3)}
                   {items.length > 3 && <span className="px-1 text-[10px] text-muted-foreground">+{items.length - 3} további</span>}

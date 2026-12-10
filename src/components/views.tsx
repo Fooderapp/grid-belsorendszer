@@ -9,6 +9,7 @@ import { SearchCtx } from "./app-shell";
 import { Card, CardHeader } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { BrushBadge, Label as BrandLabel } from "./ui/brand";
 import { Dialog, DialogContent } from "./ui/dialog";
 import { Input, Label, Select } from "./ui/input";
 import { useConfirm, useToast } from "./ui/toast";
@@ -44,7 +45,7 @@ function Layout({ children }: { children: React.ReactNode }) {
 function SectionHead({ title, sub, href, linkLabel }: { title: string; sub?: string; href?: string; linkLabel?: string }) {
   return (
     <div className="flex items-end justify-between gap-2 px-6 pb-3 pt-6">
-      <div><div className="text-sm font-semibold">{title}</div>{sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}</div>
+      <div><h2><BrandLabel>{title}</BrandLabel></h2>{sub && <div className="micro mt-3 text-white/60">{sub}</div>}</div>
       {href && <Button asChild variant="ghost" size="sm"><Link href={href}>{linkLabel}<ChevronRight /></Link></Button>}
     </div>
   );
@@ -60,10 +61,10 @@ export function DashboardView() {
       <SectionHead title="Szabad taskok" sub={`${open.length} szabad task · ${open.reduce((s, t) => s + t.points, 0)} pont`} href="/pool" linkLabel="Összes" />
       {leadUI && total > 0 && (
         <div className="px-6 pb-4">
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+          <div className="flex h-2.5 w-full -skew-x-12 overflow-hidden rounded-sm bg-white/8">
             {counts.filter((c) => c[1]).map(([k, n]) => <div key={k} className={STATUS_STYLE[k].dot} style={{ width: `${(n / total) * 100}%` }} title={`${STATUS_LABEL[k]}: ${n}`} />)}
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="micro mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-white/60">
             {counts.map(([k, n]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", STATUS_STYLE[k].dot)} />{STATUS_LABEL[k]} <b className="text-foreground num">{n}</b></span>)}
           </div>
         </div>
@@ -150,7 +151,7 @@ export function TeamView() {
     <Layout>
       <CardHeader title="Csapat" description="Tagok, szerepek és összes pont. Új tag Discorddal lép be, bemutatkozik, és egy lead jóváhagyja." />
       {leadUI && pending.length > 0 && (
-        <div className="border-t bg-blue-50/50 pb-2 dark:bg-blue-500/5">
+        <div className="border-t bg-purple/10 pb-2">
           <div className="px-6 pb-2 pt-4 text-sm font-semibold">Jóváhagyásra vár <span className="font-normal text-muted-foreground num">{pending.length}</span></div>
           {pending.map((p) => (
             <div key={p.id} className="mx-4 mb-2 grid gap-3 rounded-lg border bg-card p-4">
@@ -162,7 +163,7 @@ export function TeamView() {
                 </div>
               </div>
               {p.bio && <p className="whitespace-pre-line text-sm">{p.bio}</p>}
-              {p.portfolio_url?.startsWith("https://") && <a href={p.portfolio_url} target="_blank" rel="noopener noreferrer" className="w-fit text-sm text-blue-600 underline">Portfólió megnyitása</a>}
+              {p.portfolio_url?.startsWith("https://") && <a href={p.portfolio_url} target="_blank" rel="noopener noreferrer" className="w-fit text-sm text-lime underline">Portfólió megnyitása</a>}
               <div className="flex flex-wrap gap-2">
                 <Button variant="green" size="sm" onClick={() => decide(p.id, true)}>Jóváhagyás editorként</Button>
                 <Button variant="outline" size="sm" onClick={() => decide(p.id, true, "lead")}>Jóváhagyás leadként</Button>
@@ -191,7 +192,7 @@ export function TeamView() {
           {bonuses.length === 0 && <div className="border-t px-6 py-5 text-sm text-muted-foreground">Még nem adtál extra pontot.</div>}
           {bonuses.map((b) => (
             <div key={b.id} className="flex flex-wrap items-center gap-3 border-t px-6 py-3 text-sm">
-              <Badge className={STATUS_STYLE.done.badge + " num"}>+{b.points} p</Badge>
+              <BrushBadge tone="lime" className="num">+{b.points} p</BrushBadge>
               <span className="font-medium">{nm(b.editor_id)}</span>
               <span className="min-w-[140px] flex-1 truncate text-muted-foreground">{b.reason}</span>
               <span className="text-xs text-muted-foreground">{periods.find((p) => p.id === b.period_id)?.name}</span>
@@ -330,7 +331,7 @@ export function SettingsView() {
         <div className="grid gap-2 sm:grid-cols-2">
           {NOTIFY.map(([k, l]) => (
             <label key={k} className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
-              <input type="checkbox" className="size-4 accent-blue-600" checked={notify[k] !== false && (k !== "email" || !!notify.email)} onChange={(e) => saveNotify(k, e.target.checked)} />{l}
+              <input type="checkbox" className="size-4 accent-[#b0f700]" checked={notify[k] !== false && (k !== "email" || !!notify.email)} onChange={(e) => saveNotify(k, e.target.checked)} />{l}
             </label>
           ))}
         </div>

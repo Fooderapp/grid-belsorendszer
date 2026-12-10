@@ -45,7 +45,7 @@ export function OnboardingForm({ me }: { me: Profile }) {
           <div className="ml-auto text-sm text-muted-foreground num">{step + 1} / {STEPS.length}</div>
         </div>
         <ol className="flex gap-1 px-6 pt-4" aria-label="Lépések">
-          {STEPS.map((s, i) => <li key={s} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-blue-600" : "bg-muted")} aria-current={i === step ? "step" : undefined}><span className="sr-only">{s}</span></li>)}
+          {STEPS.map((s, i) => <li key={s} className={cn("h-1.5 flex-1 -skew-x-12 rounded-sm", i <= step ? "bg-lime" : "bg-white/10")} aria-current={i === step ? "step" : undefined}><span className="sr-only">{s}</span></li>)}
         </ol>
 
         <div className="grid gap-4 px-6 py-6">
@@ -71,8 +71,8 @@ export function OnboardingForm({ me }: { me: Profile }) {
                 {(Object.keys(CATEGORY) as TaskCategory[]).map((k) => {
                   const S = CAT_PICK_STYLE[k], on = f.skills.includes(k);
                   return (
-                    <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)} className={cn("relative flex flex-col items-center gap-2 rounded-lg border px-2 py-4 text-sm font-medium hover:bg-accent", on && "border-blue-500 bg-blue-50 dark:bg-blue-500/15")}>
-                      {on && <Check className="absolute right-2 top-2 size-4 text-blue-600" />}
+                    <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)} className={cn("relative flex flex-col items-center gap-2 rounded-lg border px-2 py-4 text-sm font-medium hover:bg-accent", on && "border-lime bg-lime/10")}>
+                      {on && <Check className="absolute right-2 top-2 size-4 text-lime" />}
                       <span className={cn("flex size-10 items-center justify-center rounded-lg", S.cls)}><S.Icon className="size-5" /></span>{CATEGORY[k].label}
                     </button>
                   );
@@ -90,9 +90,9 @@ export function OnboardingForm({ me }: { me: Profile }) {
           {step === 4 && (
             <>
               <h2 className="text-lg font-semibold">Csapatszabályok</h2>
-              <ul className="grid gap-2 text-sm">{RULES.map((r) => <li key={r} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{r}</li>)}</ul>
+              <ul className="grid gap-2 text-sm">{RULES.map((r) => <li key={r} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-lime" />{r}</li>)}</ul>
               <label className="flex items-center gap-3 rounded-md border px-3 py-3 text-sm font-medium">
-                <input type="checkbox" className="size-4 accent-blue-600" checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })} />Elolvastam és elfogadom
+                <input type="checkbox" className="size-4 accent-[#b0f700]" checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })} />Elolvastam és elfogadom
               </label>
               {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
             </>

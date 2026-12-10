@@ -20,13 +20,13 @@ function prettify(text: string, byDiscord: Map<string, string>) {
 }
 
 const EVENT: Record<string, { icon: React.ElementType; cls: string; text: (who: string, a: TaskActivity, nm: (id?: string | null) => string) => string }> = {
-  created: { icon: Sparkles, cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300", text: (w, a) => `${w} kiírta a taskot (${a.meta.points ?? "?"} pont)` },
-  claimed: { icon: Hand, cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300", text: (w) => `${w} elvállalta` },
-  submitted: { icon: CircleDot, cls: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300", text: (w) => `${w} beadta ellenőrzésre` },
-  rework: { icon: RotateCcw, cls: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300", text: (w) => `${w} visszaküldte javításra` },
-  approved: { icon: CheckCircle2, cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300", text: (w, a) => `${w} jóváhagyta, +${a.meta.points ?? "?"} pont` },
-  released: { icon: ArrowRightLeft, cls: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300", text: (w, a, nm) => `${w} visszarakta a poolba${a.meta.assignee ? ` (${nm(a.meta.assignee)} elől)` : ""}` },
-  attachment: { icon: Paperclip, cls: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300", text: (w, a) => `${w} csatolta: ${a.body}` },
+  created: { icon: Sparkles, cls: "bg-purple text-white", text: (w, a) => `${w} kiírta a taskot (${a.meta.points ?? "?"} pont)` },
+  claimed: { icon: Hand, cls: "bg-white text-ink", text: (w) => `${w} elvállalta` },
+  submitted: { icon: CircleDot, cls: "bg-purple/40 text-white ring-1 ring-purple", text: (w) => `${w} beadta ellenőrzésre` },
+  rework: { icon: RotateCcw, cls: "bg-red-500/20 text-red-300 ring-1 ring-red-500/50", text: (w) => `${w} visszaküldte javításra` },
+  approved: { icon: CheckCircle2, cls: "bg-lime text-ink", text: (w, a) => `${w} jóváhagyta, +${a.meta.points ?? "?"} pont` },
+  released: { icon: ArrowRightLeft, cls: "bg-white/10 text-white/80", text: (w, a, nm) => `${w} visszarakta a poolba${a.meta.assignee ? ` (${nm(a.meta.assignee)} elől)` : ""}` },
+  attachment: { icon: Paperclip, cls: "bg-white/10 text-white/80", text: (w, a) => `${w} csatolta: ${a.body}` },
 };
 
 export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (n: number) => void }) {
@@ -92,7 +92,7 @@ export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (
                 <span className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", E.cls)}><E.icon className="size-3.5" /></span>
                 <div className="min-w-0 flex-1">
                   <span className="text-muted-foreground">{E.text(who(a), a, nm)}</span>
-                  {a.event === "rework" && a.body && <div className="mt-1 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{a.body}</div>}
+                  {a.event === "rework" && a.body && <div className="mt-1 rounded-sm border border-red-500/40 bg-red-500/10 px-3 py-2 italic text-red-200">{a.body}</div>}
                   <div className="text-xs text-muted-foreground/80">{fmt.format(new Date(a.created_at))}</div>
                 </div>
               </li>
@@ -106,17 +106,17 @@ export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
                 : <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium">{initials(who(a))}</span>}
-              <div className="min-w-0 flex-1 rounded-lg border bg-card px-3 py-2">
+              <div className="min-w-0 flex-1 rounded-sm border bg-white/[.03] px-3 py-2">
                 <div className="flex flex-wrap items-center gap-x-2 text-xs">
-                  <span className="font-semibold text-foreground">{who(a)}</span>
+                  <span className="font-display text-[13px] text-foreground">{who(a)}</span>
                   <span className="text-muted-foreground">{fmt.format(new Date(a.created_at))}</span>
-                  <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium", a.source === "discord" ? "bg-[#5865F2]/15 text-[#5865F2]" : "bg-muted text-muted-foreground")}>
+                  <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium", a.source === "discord" ? "bg-[#5865F2]/25 text-[#aab3ff]" : "bg-white/10 text-white/70")}>
                     {a.source === "discord" ? "Discord" : <><MessageSquare className="size-3" />Portál</>}
                   </span>
                 </div>
                 {a.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm">{prettify(a.body, byDiscord)}</p>}
                 {a.meta.attachments?.map((f) => (
-                  <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1.5 text-sm text-blue-600 hover:underline dark:text-blue-400"><Paperclip className="size-3.5" />{f.name}</a>
+                  <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1.5 text-sm text-lime hover:underline"><Paperclip className="size-3.5" />{f.name}</a>
                 ))}
               </div>
             </li>
@@ -130,7 +130,7 @@ export function ActivityPanel({ taskId, onCount }: { taskId: string; onCount?: (
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">A Discord szálban is megjelenik, onnan írt üzenetek kb. 1 percen belül érkeznek ide.</span>
-          <Button variant="blue" size="sm" onClick={send} loading={sending} disabled={!text.trim()}><Send />Küldés</Button>
+          <Button variant="lime" size="sm" onClick={send} loading={sending} disabled={!text.trim()}><Send />Küldés</Button>
         </div>
       </div>
     </div>

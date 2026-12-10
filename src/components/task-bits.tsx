@@ -4,42 +4,41 @@ import { Box, Check, Code, MoreHorizontal, Paintbrush, Paperclip } from "lucide-
 import { useStore } from "./data-provider";
 import { useTaskActions } from "./use-task-actions";
 import { Badge } from "./ui/badge";
+import { BrushBadge, NumBrush } from "./ui/brand";
 import { Button } from "./ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTrigger } from "./ui/dropdown";
 import { cn, dayDiff, initials, relDeadline, stripHtml } from "@/lib/utils";
 import { CATEGORY, STATUS_LABEL, type Task, type TaskStatus } from "@/lib/types";
 
-export const STATUS_STYLE: Record<TaskStatus, { dot: string; badge: string }> = {
-  open: { dot: "bg-blue-500", badge: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30" },
-  assigned: { dot: "bg-amber-500", badge: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30" },
-  review: { dot: "bg-violet-500", badge: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30" },
-  done: { dot: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30" },
+// Státuszok a GRID színeivel: szabad = lime, folyamatban = fehér, ellenőrzés = lila, kész = halvány lime
+export const STATUS_STYLE: Record<TaskStatus, { dot: string; tone: "lime" | "white" | "purple" | null }> = {
+  open: { dot: "bg-lime", tone: "lime" },
+  assigned: { dot: "bg-white", tone: "white" },
+  review: { dot: "bg-purple", tone: "purple" },
+  done: { dot: "bg-lime/40", tone: null },
 };
-export const LATE_BADGE = "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30";
+export const LATE_BADGE = "border-red-500/50 bg-red-500/15 text-red-300 font-display text-[11px] tracking-wide";
 
 const CAT_STYLE = {
-  design: { Icon: Paintbrush, cls: "bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-300" },
-  ue: { Icon: Box, cls: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300" },
-  cpp: { Icon: Code, cls: "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300" },
+  design: { Icon: Paintbrush, cls: "bg-lime/12 text-lime ring-1 ring-lime/30" },
+  ue: { Icon: Box, cls: "bg-purple/25 text-white ring-1 ring-purple/60" },
+  cpp: { Icon: Code, cls: "bg-white/8 text-white ring-1 ring-white/20" },
 } as const;
 
 export function CategoryIcon({ cat, className }: { cat: Task["category"]; className?: string }) {
   const c = CAT_STYLE[cat] || CAT_STYLE.design;
   return (
-    <span title={CATEGORY[cat]?.label} className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", c.cls, className)}>
-      <c.Icon className="size-4" />
+    <span title={CATEGORY[cat]?.label} className={cn("flex size-9 shrink-0 -skew-x-6 items-center justify-center rounded-sm", c.cls, className)}>
+      <c.Icon className="size-4 skew-x-6" />
     </span>
   );
 }
 export const CAT_PICK_STYLE = CAT_STYLE;
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
-  return (
-    <Badge className={STATUS_STYLE[status].badge}>
-      <span className={cn("size-1.5 rounded-full", STATUS_STYLE[status].dot)} />
-      {STATUS_LABEL[status]}
-    </Badge>
-  );
+  const s = STATUS_STYLE[status];
+  if (!s.tone) return <span className="inline-flex items-center gap-1.5 font-display text-[11px] text-lime/80"><Check className="size-3.5" />{STATUS_LABEL[status]}</span>;
+  return <BrushBadge tone={s.tone}>{STATUS_LABEL[status]}</BrushBadge>;
 }
 
 export function Avatar({ id, size = "size-6 text-[10px]" }: { id: string; size?: string }) {
@@ -59,7 +58,7 @@ export function TaskTable({ tasks, empty }: { tasks: Task[]; empty: string }) {
   if (!tasks.length) return <div className="border-t px-6 py-14 text-center text-sm text-muted-foreground">{empty}</div>;
   return (
     <div>
-      <div className={cn("hidden h-10 items-center gap-x-4 border-t pl-7 pr-6 text-sm font-medium text-muted-foreground md:grid", GRID)}>
+      <div className={cn("micro hidden h-10 items-center gap-x-4 border-t pl-7 pr-6 text-white/50 md:grid", GRID)}>
         <span>Task</span><span>Státusz</span><span>Felelős</span><span>Határidő</span><span className="text-right">Pont</span><span className="w-8" />
       </div>
       {tasks.map((t) => <TaskRow key={t.id} t={t} />)}
@@ -80,21 +79,22 @@ export function TaskRow({ t }: { t: Task }) {
       aria-label={`${t.title} megnyitása`}
       onClick={(e) => { if (!(e.target as HTMLElement).closest("button,a,[role=menu]")) openTask(t.id); }}
       onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openTask(t.id); } }}
-      className={cn("relative grid cursor-pointer gap-x-4 gap-y-2 border-t py-4 pl-7 pr-6 outline-none hover:bg-muted/40 focus-visible:bg-muted/60 md:items-center", GRID)}
+      className={cn("relative grid cursor-pointer gap-x-4 gap-y-2 border-t py-4 pl-7 pr-6 outline-none hover:bg-white/[.04] focus-visible:bg-white/[.06] md:items-center", GRID)}
     >
       <span className={cn("absolute inset-y-0 left-0 w-1", STATUS_STYLE[t.status].dot)} />
-      <div className="flex min-w-0 items-start gap-3">
-        <CategoryIcon cat={t.category} />
+      <div className="flex min-w-0 items-start gap-4">
+        <NumBrush className="mt-0.5 shrink-0">{String(t.number).padStart(2, "0")}</NumBrush>
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 font-medium">
-            <span className="text-muted-foreground num">#{t.number}</span>{t.title}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-[15px] leading-tight">{t.title}</span>
             {late && <Badge className={LATE_BADGE}>Lejárt</Badge>}
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {CATEGORY[t.category]?.label}
-            {attCount > 0 && <span className="inline-flex items-center gap-0.5"><Paperclip className="size-3" />{attCount}</span>}
+          <div className="mt-1 flex items-center gap-2">
+            <CategoryIcon cat={t.category} className="size-5 [&_svg]:size-3" />
+            <span className="micro text-white/60">{CATEGORY[t.category]?.label}</span>
+            {attCount > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><Paperclip className="size-3" />{attCount}</span>}
           </div>
-          {brief && <div className="line-clamp-2 text-sm text-muted-foreground">{brief}</div>}
+          {brief && <div className="mt-1 line-clamp-2 text-sm italic text-muted-foreground">{brief}</div>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:contents">
@@ -103,11 +103,11 @@ export function TaskRow({ t }: { t: Task }) {
           {t.assignee ? (<><Avatar id={t.assignee} /><span className="truncate">{nm(t.assignee)}</span></>) : <span className="text-muted-foreground">—</span>}
         </div>
         <div className="whitespace-nowrap text-sm leading-tight num">
-          <span className={late ? "font-medium text-red-600 dark:text-red-400" : soon ? "font-medium text-amber-700 dark:text-amber-300" : "text-muted-foreground"}>{t.deadline || "—"}</span>
-          {t.status !== "done" && t.deadline && <span className={cn("block text-xs", late ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>{relDeadline(t.deadline)}</span>}
+          <span className={late ? "font-medium text-red-400" : soon ? "font-medium text-lime" : "text-muted-foreground"}>{t.deadline || "—"}</span>
+          {t.status !== "done" && t.deadline && <span className={cn("block text-xs italic", late ? "text-red-400" : "text-muted-foreground")}>{relDeadline(t.deadline)}</span>}
         </div>
         <div className="whitespace-nowrap md:text-right">
-          <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-sm font-semibold num">{t.points}<span className="ml-1 text-xs font-normal text-muted-foreground">p</span></span>
+          <span className="font-display text-lg text-lime num">{t.points}<span className="ml-0.5 text-xs text-white/50">p</span></span>
         </div>
       </div>
       <div className="flex items-center gap-1 md:justify-end"><TaskPrimaryAction t={t} size="sm" /><TaskMenu t={t} /></div>
