@@ -75,7 +75,7 @@ export function TaskSheet() {
               )}
             </section>
             <section className="grid gap-2">
-              <h3 className="flex items-center gap-2"><Label className="text-base">Csatolmányok</Label><span className="font-display text-lime num">{attCount}</span></h3>
+              <h3 className="flex items-center gap-5"><Label className="text-base">Csatolmányok</Label><span className="font-display text-lime num">{attCount}</span></h3>
               <AttachmentList taskId={t.id} />
             </section>
           </div>
