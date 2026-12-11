@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { ArrowRightLeft, CheckCircle2, CircleDot, Hand, MessageSquare, Paperclip, RotateCcw, Send, Sparkles } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, CircleDot, Hand, MessageSquare, Paperclip, RotateCcw, Send, Sparkles, UserPlus } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { TaskActivity } from "@/lib/types";
 import { cn, initials } from "@/lib/utils";
@@ -21,6 +21,7 @@ function prettify(text: string, byDiscord: Map<string, string>) {
 
 const EVENT: Record<string, { icon: React.ElementType; cls: string; text: (who: string, a: TaskActivity, nm: (id?: string | null) => string) => string }> = {
   created: { icon: Sparkles, cls: "bg-purple text-white", text: (w, a) => `${w} kiírta a taskot (${a.meta.points ?? "?"} pont)` },
+  assigned: { icon: UserPlus, cls: "bg-white text-ink", text: (w, a, nm) => a.meta.from ? `${w} átadta: ${nm(a.meta.from)} → ${nm(a.meta.assignee)}` : `${w} kiosztotta neki: ${nm(a.meta.assignee)}` },
   claimed: { icon: Hand, cls: "bg-white text-ink", text: (w) => `${w} elvállalta` },
   submitted: { icon: CircleDot, cls: "bg-purple/40 text-white ring-1 ring-purple", text: (w) => `${w} beadta ellenőrzésre` },
   rework: { icon: RotateCcw, cls: "bg-red-500/20 text-red-300 ring-1 ring-red-500/50", text: (w) => `${w} visszaküldte javításra` },

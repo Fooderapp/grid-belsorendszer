@@ -1,5 +1,6 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sanitizeBrief } from "@/lib/sanitize";
 import { figmaPreview } from "@/lib/figma";
 import { getFile, trashFile, driveIdFromUrl, driveEnabled } from "@/lib/drive";
@@ -123,6 +124,37 @@ export async function registerDiscordCommands(): Promise<Result> {
       body: JSON.stringify(commands),
     });
     if (!res.ok) return { ok: false, error: `Discord hiba (${res.status}): ${(await res.text()).slice(0, 200)}` };
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+async function requireLead() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+  const { data: me } = await supabase.from("profiles").select("role,status").eq("id", auth.user.id).single();
+  return me?.role === "lead" && me?.status === "approved" ? auth.user.id : null;
+}
+
+/** Lead: a Discord fórum csatornák listája a saját fórum kiválasztásához. */
+export async function listDiscordForums(): Promise<{ ok: true; forums: { id: string; name: string; category: string }[] } | { ok: false; error: string }> {
+  try {
+    if (!(await requireLead())) return { ok: false, error: "Ehhez lead jogosultság kell." };
+    const { listForums } = await import("@/lib/discord");
+    return { ok: true, forums: await listForums() };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Lead: egy tag saját Discord fóruma (ide kerülnek az elvállalt taskjai). Üresen hagyva a bot keresi meg. */
+export async function setPersonalForum(profileId: string, channelId: string | null): Promise<Result> {
+  try {
+    if (!(await requireLead())) return { ok: false, error: "Ehhez lead jogosultság kell." };
+    const { error } = await supabaseAdmin().from("profiles").update({ discord_tasks_channel_id: channelId || null }).eq("id", profileId);
+    if (error) return { ok: false, error: error.message };
     return { ok: true };
   } catch (e) {
     return fail(e);

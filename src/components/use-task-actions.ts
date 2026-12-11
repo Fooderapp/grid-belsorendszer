@@ -8,6 +8,7 @@ const MSG: Record<string, string> = {
   already_taken: "Valaki megelőzött, ez a task már foglalt.",
   no_period: "Előbb indíts egy időszakot az Időszakok oldalon.",
   not_allowed: "Ehhez nincs jogosultságod, vagy a task állapota közben megváltozott.",
+  bad_assignee: "Csak jóváhagyott editornak lehet taskot kiosztani.",
 };
 
 export function useTaskActions() {
@@ -28,6 +29,7 @@ export function useTaskActions() {
   }
 
   return {
+    assign: (t: Task, userId: string, name: string) => run(() => sb.rpc("assign_task", { p_task: t.id, p_user: userId }), t.assignee ? `Átadva: ${name}. A Discord posztja átkerül hozzá.` : `Kiosztva: ${name}. A Discord posztja átkerül hozzá.`),
     claim: (t: Task) => run(() => sb.rpc("claim_task", { p_task: t.id }), "A tiéd! Megtalálod a Saját menüben."),
     submit: (t: Task) => run(() => sb.rpc("submit_task", { p_task: t.id }), "Elküldve ellenőrzésre."),
     approve: (t: Task) => run(() => sb.rpc("approve_task", { p_task: t.id }), "Jóváhagyva, a pontok jóváíródtak."),

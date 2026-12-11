@@ -224,3 +224,11 @@ export async function findOrCreatePersonalForum(discordUserId: string, displayNa
   return f?.id || null;
 }
 export type { Msg as DiscordMessage };
+
+/** A szerver fórum csatornái a kategóriájuk nevével (a leadek ebből választják ki a tagok saját fórumát). */
+export async function listForums() {
+  const chans = await guildChannels();
+  const cat = new Map(chans.filter((c) => c.type === 4).map((c) => [c.id, c.name]));
+  return chans.filter((c) => c.type === 15).map((c) => ({ id: c.id, name: c.name, category: c.parent_id ? cat.get(c.parent_id) || "" : "" }))
+    .sort((a, b) => (a.category + a.name).localeCompare(b.category + b.name, "hu"));
+}

@@ -46,37 +46,42 @@ async function personalForum(p: Profile) {
  * A task fórumposztjának a helyén kell lennie: szabadon a #task-pool fórumban, elvállalva a gazdája saját fórumában.
  * Ha máshol van, új posztot nyit a jó helyen, és csak utána törli a régit. A kész task posztja archiválódik.
  */
+/** Discord hívás címkézve: a hibaüzenetből kiderül, melyik lépésnél akadt el. */
+async function step<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); } catch (e) { throw new Error(`[${label}] ${e instanceof Error ? e.message : String(e)}`); }
+}
+
 async function syncTaskThread(t: Task, opts: { announce?: boolean } = {}) {
   const pool = process.env.DISCORD_POOL_FORUM_ID || process.env.DISCORD_POOL_CHANNEL_ID;
   if (!pool || !dc.discordEnabled()) return;
   const db = supabaseAdmin();
   const assignee = await loadProfile(t.assignee);
-  const target = t.status === "open" ? pool : assignee ? await personalForum(assignee) : null;
+  const target = t.status === "open" ? pool : assignee ? await step("saját fórum keresése", () => personalForum(assignee)) : null;
   if (!target) return;
   const context = t.status === "open" ? "pool" : "personal";
   const card = { embeds: [dc.taskEmbed(t, assignee?.display_name)], components: dc.taskComponents(t, context) };
 
   if (t.discord_thread_id && t.discord_thread_parent === target) {
-    await dc.editMessage(t.discord_thread_id, t.discord_thread_id, card);
-    if (t.status === "done") await dc.patchChannel(t.discord_thread_id, { archived: true, locked: true });
+    await step("poszt frissítése", () => dc.editMessage(t.discord_thread_id!, t.discord_thread_id!, card));
+    if (t.status === "done") await step("archiválás", () => dc.patchChannel(t.discord_thread_id!, { archived: true, locked: true }));
     return;
   }
 
   // friss állapot: ha közben egy másik futás már áttette a jó helyre, csak frissítjük
   const fresh = await loadTask(t.id);
   if (fresh?.discord_thread_id && fresh.discord_thread_parent === target) {
-    await dc.editMessage(fresh.discord_thread_id, fresh.discord_thread_id, card);
+    await step("poszt frissítése", () => dc.editMessage(fresh.discord_thread_id!, fresh.discord_thread_id!, card));
     return;
   }
-  const tags = await dc.forumTagIds(target, [CAT_TAG[t.category]]);
+  const tags = await dc.forumTagIds(target, [CAT_TAG[t.category]]).catch(() => [] as string[]);
   const content = context === "pool"
     ? `@everyone 🆕 **Új task a poolban** · ${t.points} pont`
     : `<@${assignee?.discord_id}> a tiéd! Itt tudtok beszélni a taskról, a portál Aktivitás fülén is látszik minden.`;
-  const post = await dc.createForumPost(target, `#${t.number} ${t.title}`, {
+  const post = await step(`új poszt (${context === "pool" ? "#task-pool" : "saját fórum"} ${target})`, () => dc.createForumPost(target, `#${t.number} ${t.title}`, {
     content,
     allowed_mentions: context === "pool" ? (opts.announce === false ? { parse: [] } : { parse: ["everyone"] }) : { users: assignee?.discord_id ? [assignee.discord_id] : [] },
     ...card,
-  }, tags);
+  }, tags));
   if (!post) return;
   // régi hely takarítása: előző fórumposzt, illetve a régi szöveges csatornás üzenet
   if (t.discord_thread_id) await dc.deleteChannel(t.discord_thread_id).catch(() => {});

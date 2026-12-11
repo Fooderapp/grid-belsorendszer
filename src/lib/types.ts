@@ -90,12 +90,12 @@ export interface TaskActivity {
   task_id: string;
   kind: "comment" | "event";
   source: "portal" | "discord" | "system";
-  event: "created" | "claimed" | "submitted" | "rework" | "approved" | "released" | "attachment" | null;
+  event: "created" | "claimed" | "assigned" | "submitted" | "rework" | "approved" | "released" | "attachment" | null;
   author_id: string | null;
   author_name: string | null;
   author_avatar: string | null;
   body: string;
-  meta: { assignee?: string; points?: number; url?: string; kind?: string; attachments?: { url: string; name: string }[] };
+  meta: { assignee?: string; from?: string; points?: number; url?: string; kind?: string; attachments?: { url: string; name: string }[] };
   discord_message_id: string | null;
   created_at: string;
 }

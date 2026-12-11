@@ -1,5 +1,5 @@
 "use client";
-import { registerDiscordCommands } from "@/app/actions";
+import { listDiscordForums, registerDiscordCommands, setPersonalForum } from "@/app/actions";
 import * as React from "react";
 import { Form } from "@/components/ui/form";
 import Link from "next/link";
@@ -105,12 +105,41 @@ export function CalendarView() {
   );
 }
 
+/** Lead: melyik Discord fórumba kerüljenek a tag elvállalt taskjai (alapból a bot keresi meg a saját kategóriájában). */
+function ForumPicker({ profileId, value, forums, onOpen }: { profileId: string; value: string; forums: { id: string; name: string; category: string }[] | null; onOpen: () => void }) {
+  const { refresh } = useStore();
+  const toast = useToast();
+  const [busy, setBusy] = React.useState(false);
+  const known = forums?.find((f) => f.id === value);
+  return (
+    <select aria-label="Saját Discord fórum" value={value} disabled={busy} onFocus={onOpen} onMouseDown={onOpen}
+      onChange={async (e) => {
+        setBusy(true);
+        const r = await setPersonalForum(profileId, e.target.value || null);
+        setBusy(false);
+        if (r.ok) toast.success(e.target.value ? "Saját fórum mentve, ide kerülnek az elvállalt taskjai." : "Saját fórum törölve, a bot keresi meg legközelebb."); else toast.error(r.error);
+        refresh();
+      }}
+      className="h-8 max-w-56 rounded-sm border border-input bg-white/[.04] px-2 text-xs outline-none focus-visible:border-lime">
+      <option value="">{value && !forums ? "Discord fórum beállítva" : "Discord fórum: automatikus"}</option>
+      {value && forums && !known && <option value={value}>Ismeretlen fórum ({value})</option>}
+      {forums?.map((f) => <option key={f.id} value={f.id}>{f.category ? `${f.category} / ` : ""}#{f.name}</option>)}
+    </select>
+  );
+}
+
 export function TeamView() {
   const { profiles, tasks, bonuses, leadUI, me, nm, periods, currentPeriodId, refresh } = useStore();
   const sb = supabaseBrowser();
   const toast = useToast();
   const confirm = useConfirm();
   const [bonusFor, setBonusFor] = React.useState<string | null | undefined>(undefined);
+  const [forums, setForums] = React.useState<{ id: string; name: string; category: string }[] | null>(null);
+  const loadForums = React.useCallback(async () => {
+    if (forums) return;
+    const r = await listDiscordForums();
+    if (r.ok) setForums(r.forums); else toast.error("A Discord fórumok nem töltődtek be: " + r.error);
+  }, [forums, toast]);
   const [form, setForm] = React.useState({ editor: "", points: "", period: "", reason: "" });
   const pending = Object.values(profiles).filter((p) => p.status === "pending").sort((a, b) => (a.onboarded_at || "").localeCompare(b.onboarded_at || ""));
   const people = Object.values(profiles).filter((p) => p.status === "approved").sort((a, b) => Number(b.role === "lead") - Number(a.role === "lead") || a.display_name.localeCompare(b.display_name));
@@ -178,6 +207,7 @@ export function TeamView() {
           <Avatar id={p.id} size="size-8 text-xs" />
           <div className="min-w-0 flex-1"><div className="truncate font-medium">{p.display_name}</div><div className="text-sm text-muted-foreground num">{ptsOf(p.id)} jóváhagyott pont{p.discord_id ? " · Discord összekötve" : ""}</div></div>
           <Badge className={p.role === "lead" ? "border-transparent bg-primary text-primary-foreground" : ""}>{p.role === "lead" ? "Lead" : "Editor"}</Badge>
+          {leadUI && p.role === "editor" && <ForumPicker profileId={p.id} value={p.discord_tasks_channel_id || ""} forums={forums} onOpen={loadForums} />}
           {leadUI && p.role === "editor" && <Button variant="green" size="sm" onClick={() => openBonus(p.id)}><Plus />Pont</Button>}
           {leadUI && p.id !== me.id && <Button variant="outline" size="sm" onClick={() => setRole(p.id, p.role === "lead" ? "editor" : "lead")}>{p.role === "lead" ? "Editorrá tesz" : "Leaddé tesz"}</Button>}
           {leadUI && p.id !== me.id && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => revoke(p.id)}>Hozzáférés visszavonása</Button>}
