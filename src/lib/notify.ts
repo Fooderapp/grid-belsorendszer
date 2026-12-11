@@ -83,11 +83,33 @@ async function syncTaskThread(t: Task, opts: { announce?: boolean } = {}) {
     ...card,
   }, tags));
   if (!post) return;
+  // Költözéskor az eddigi hozzászólások átkerülnek az új posztba (csendben), hogy ne vesszenek el a Discordon
+  if (t.discord_thread_id) await step("előzmények átvitele", () => postHistory(t.id, post.id)).catch(() => {});
   // régi hely takarítása: előző fórumposzt, illetve a régi szöveges csatornás üzenet
   if (t.discord_thread_id) await dc.deleteChannel(t.discord_thread_id).catch(() => {});
   else if (t.discord_channel_id && t.discord_message_id) await dc.deleteMessage(t.discord_channel_id, t.discord_message_id).catch(() => {});
   await db.from("tasks").update({ discord_thread_id: post.id, discord_thread_parent: target, discord_last_msg: post.id, discord_channel_id: null, discord_message_id: null }).eq("id", t.id);
   if (t.status === "done") await dc.patchChannel(post.id, { archived: true, locked: true });
+}
+
+/** A task eddigi hozzászólásai egy (vagy több) csendes üzenetben, az új Discord posztba. */
+async function postHistory(taskId: string, threadId: string) {
+  const db = supabaseAdmin();
+  const { data } = await db.from("task_activity").select("author_id,author_name,body,created_at").eq("task_id", taskId).eq("kind", "comment").order("id", { ascending: false }).limit(25);
+  const rows = (data || []).reverse();
+  if (!rows.length) return;
+  const ids = [...new Set(rows.map((r) => r.author_id).filter(Boolean))] as string[];
+  const { data: people } = ids.length ? await db.from("profiles").select("id,display_name").in("id", ids) : { data: [] as { id: string; display_name: string }[] };
+  const name = (r: { author_id: string | null; author_name: string | null }) => people?.find((p) => p.id === r.author_id)?.display_name || r.author_name || "Ismeretlen";
+  const fmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const lines = rows.map((r) => `> **${name(r)}** · ${fmt.format(new Date(r.created_at))}\n${r.body.split("\n").map((l: string) => `> ${l}`).join("\n")}`);
+  const chunks: string[] = [];
+  let cur = "🗂️ **Korábbi hozzászólások** (a portál Aktivitás fülén is megvannak)";
+  for (const l of lines) {
+    if ((cur + "\n" + l).length > 1900) { chunks.push(cur); cur = l.slice(0, 1900); } else cur += "\n" + l;
+  }
+  chunks.push(cur);
+  for (const c of chunks) await dc.postMessage(threadId, { content: c, flags: dc.SILENT, allowed_mentions: { parse: [] } });
 }
 
 /** Rövid rendszerüzenet a task szálába. Alapból csendes: megjelenik, de nem csipog. */

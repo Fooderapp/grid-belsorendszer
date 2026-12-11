@@ -2,6 +2,7 @@
 import * as React from "react";
 import { CheckCircle2, Info, Loader2, X, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import * as D from "@radix-ui/react-dialog";
 
 type Variant = "success" | "error" | "info" | "loading";
 type Item = { id: number; msg: string; variant: Variant; leaving?: boolean };
@@ -101,18 +102,20 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmCtx.Provider value={ask}>
       {children}
-      {state && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4" role="alertdialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg">
-            <h3 className="text-lg font-semibold">Biztos vagy benne?</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{state.text}</p>
+      {/* Radix dialógus, hogy egy másik (pl. a task panel) dialógus fölött is kattintható és fókuszálható legyen */}
+      <D.Root open={!!state} onOpenChange={(o) => { if (!o) close(false); }}>
+        <D.Portal>
+          <D.Overlay className="fixed inset-0 z-[70] bg-black/60" />
+          <D.Content role="alertdialog" className="fixed left-1/2 top-1/2 z-[71] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-sm border bg-popover p-6 shadow-lg">
+            <D.Title className="font-display text-lg">Biztos vagy benne?</D.Title>
+            <D.Description className="mt-2 text-sm text-muted-foreground">{state?.text}</D.Description>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button className="h-9 rounded-md border bg-background px-4 text-sm font-medium hover:bg-accent" onClick={() => close(false)}>Mégse</button>
-              <button className="h-9 rounded-md bg-destructive px-4 text-sm font-medium text-white hover:bg-destructive/90" onClick={() => close(true)} autoFocus>{state.yes}</button>
+              <button className="micro h-9 rounded-sm border border-white/20 px-4 hover:border-lime hover:text-lime" onClick={() => close(false)}>Mégse</button>
+              <button className="h-9 rounded-sm bg-destructive px-4 font-display text-sm text-white hover:bg-destructive/90" onClick={() => close(true)} autoFocus>{state?.yes}</button>
             </div>
-          </div>
-        </div>
-      )}
+          </D.Content>
+        </D.Portal>
+      </D.Root>
     </ConfirmCtx.Provider>
   );
 }
